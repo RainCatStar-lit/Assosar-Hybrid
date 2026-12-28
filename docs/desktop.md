@@ -43,7 +43,7 @@ desktop/
   github.cjs             GitHub Release 列表、下载、校验、缓存回退
   registry/
     environment.json     环境注册表：能力（capability）与服务（service）
-    resources.json       资源索引：接口清单、GitHub 源、存储、自动登录已启用，UI/插件预留
+    resources.json       资源索引：接口清单、GitHub 源、存储、自动登录、背景/首页/插件市场；插件宿主已启用
     school-api.json      45 个接口定义：44 个 API 地图已观察接口 + 登录页公开的人机验证配置
   debug-service.test.cjs / school-api.test.cjs / github.test.cjs / login-probe.test.cjs / auth-watcher.test.cjs /
   credential-vault.test.cjs / user-state-store.test.cjs / school-sync.test.cjs / user-state-service.test.cjs / policy.test.cjs
@@ -126,7 +126,7 @@ desktop/
 | `help` | 列出全部命令 |
 | `status` | 应用、资源目录、注册表状态与 GitHub 源 |
 | `env` | 查看环境注册表（capabilities / services），确认哪些能力已开启、哪些预留 |
-| `index` | 查看资源索引（API 注册表、GitHub 源、存储、预留的 UI/插件/自动登录资源） |
+| `index` | 查看资源索引（API 注册表、GitHub 源、存储、背景/首页、自动登录、插件市场资源） |
 | `api list [过滤词]` | 列出全部已登记 API 操作；可按 `school.read`、`school.write` 等过滤 |
 | `api show <操作ID>` | 查看单个接口的方法、路径、能力、query/body 字段 |
 | `api call <操作ID> [key=value ...]` | 按注册表调用接口，受 capability 限制；POST 接口可用 `?key=value` 传 query，其余传 JSON body |

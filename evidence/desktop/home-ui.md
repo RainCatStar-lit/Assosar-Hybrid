@@ -28,7 +28,7 @@
 
 ## 已实际验证
 
-- `npm run desktop:test`：**58 项全部通过**（含离线索引/增量/滚动/全量/205 条无上限）。
+- `npm run desktop:test`：**74 项，73 通过，1 跳过（Windows 会话不允许建符号链接），0 失败**（含离线索引/增量/滚动/全量/205 条无上限/插件市场）。
 - `--desktop-smoke`：通过；断言顶部仅品牌/返回/窗口控制、5 个导航、登录表单、进度条、背景 `<img>`、初始内容区隐藏、返回登录页按钮、调试台加载。
 - 开发版背景实际加载：`naturalWidth = 1457`；`ui:theme` 返回 `../backgroundPIC/Dijiang.png`。
 - 未登录 DOM：`loginPane` 可见；`accountRail`、`sideNav`、`logoutButton`、`contentMain` 全部隐藏；右侧无文字；`#homeWidgets` 已渲染时钟文本（示例环境显示 `2026年12月28日星期一 21:31:39`）。
