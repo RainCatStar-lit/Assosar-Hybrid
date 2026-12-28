@@ -1,0 +1,14 @@
+{
+  "schema": "assosar.home-widgets/1",
+  "widgets": [
+    {
+      "id": "clock",
+      "type": "clock",
+      "enabled": true,
+      "position": "bottom-right",
+      "locale": "zh-CN",
+      "showDate": true,
+      "showTime": true
+    }
+  ]
+}

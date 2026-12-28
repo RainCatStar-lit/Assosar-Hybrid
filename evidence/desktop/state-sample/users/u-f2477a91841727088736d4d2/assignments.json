@@ -1,0 +1,36 @@
+{
+  "schema": "assosar.user-state.module/1",
+  "module": "assignments",
+  "data": {
+    "semester": {
+      "id": "12",
+      "name": "2026 秋季学期（示例）",
+      "begin": "2026-09-01",
+      "end": "2027-01-31"
+    },
+    "items": [
+      {
+        "id": 11,
+        "name": "示例作业 A",
+        "subjectName": "示例学科",
+        "endTime": "2027-01-05 23:59:59",
+        "learningTaskState": 0
+      },
+      {
+        "id": 12,
+        "name": "示例作业 B",
+        "subjectName": "示例学科",
+        "endTime": "2027-01-06 23:59:59",
+        "learningTaskState": 1
+      }
+    ],
+    "totalCount": 2
+  },
+  "meta": {
+    "updatedAt": "2026-12-28T02:00:00.000Z",
+    "source": "school.assignments.list",
+    "status": "ok",
+    "count": 2,
+    "pages": 1
+  }
+}

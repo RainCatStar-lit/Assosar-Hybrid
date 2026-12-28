@@ -1,0 +1,15 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "market",
+  "name": "插件市场",
+  "version": "1.0.0",
+  "kind": "page",
+  "title": "插件市场",
+  "subtitle": "Git / npm / 镜像源安装与管理插件",
+  "icon": "store",
+  "order": 60,
+  "sync": false,
+  "bare": false,
+  "entry": "renderer.js",
+  "description": "插件市场与已安装插件管理"
+}

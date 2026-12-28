@@ -1,0 +1,105 @@
+{
+  "schema": "assosar.resource-index/1",
+  "id": "assosar-desktop-resources",
+  "version": "0.5.0",
+  "description": "资源索引：宿主通过这里发现接口清单、分发源、存储、背景主题和预留的 UI/插件资源。新增资源或接口时改这里及对应 manifest，而不是改宿主分支。",
+  "resources": [
+    {
+      "id": "school.api",
+      "kind": "api-registry",
+      "label": "校宝学生端 API 注册表",
+      "version": "2026-12-27",
+      "provider": "school.session",
+      "manifest": "school-api.json",
+      "capabilities": [
+        "school.read",
+        "school.read.staff",
+        "school.write",
+        "school.unknown",
+        "session.login.flow"
+      ],
+      "description": "登记 API 地图中 44 个已观察接口，加上学生端登录页脚本中的 GetLoginCaptchaConfig，共 45 个操作。接口是否可调用由环境注册表的 capability 开关决定；当前只授权 school.read，登录流程只供宿主登录测试工具使用。"
+    },
+    {
+      "id": "github.assets",
+      "kind": "resource-feed",
+      "label": "GitHub Release 资源",
+      "provider": "github.release",
+      "enabled": true,
+      "source": {
+        "type": "github-release",
+        "owner": "RainCatStar-lit",
+        "repo": "Assosar-Sendelta_Extention",
+        "selector": "latest-non-draft-release",
+        "includePrerelease": true
+      },
+      "description": "用于读取 Release 文件列表、下载并校验资源。替换为专用桌面发布仓库时，只改这里的 source。"
+    },
+    {
+      "id": "local.resources",
+      "kind": "storage",
+      "label": "本地资源目录",
+      "provider": "resource.store",
+      "enabled": true,
+      "description": "下载的资源、自检报告放在这里；不进版本库。"
+    },
+    {
+      "id": "auth.auto-login",
+      "kind": "login-provider",
+      "label": "用户同意托管的凭据自动登录",
+      "status": "available",
+      "requires": [
+        "credential.store",
+        "session.auto"
+      ],
+      "description": "用户在登录面板勾选自动登录协议后可保存加密凭据；下次打开预填账号，点击“自动登录”才使用凭据，人机验证仍转入内嵌官方页面。"
+    },
+    {
+      "id": "ui.background",
+      "kind": "theme",
+      "label": "界面主题与背景",
+      "status": "available",
+      "manifest": "../theme.json",
+      "description": "主页背景接口：desktop/theme.json 的 background.image 决定背景图（默认 ../backgroundPIC/Dijiang.png），宿主经 ui:theme 下发给主页；换背景只需改 theme.json 或替换 backgroundPIC 图片。"
+    },
+    {
+      "id": "ui.home",
+      "kind": "home-widgets",
+      "label": "首页小组件（插件式）",
+      "status": "available",
+      "manifest": "../home-widgets.json",
+      "description": "首页小组件清单：widgets[].type 决定组件类型，当前内置 clock（右下角日期/时间，可配 locale、showDate、showTime、enabled）；后续可新增 type 并复用同一渲染入口。"
+    },
+    {
+      "id": "ui.workbench",
+      "kind": "ui",
+      "label": "图形工作台/界面资源",
+      "status": "deferred",
+      "requires": [
+        "ui.host"
+      ],
+      "description": "当前原型不加载旧 extension/workspace.html；等 UI 组交付图形后，以动态 UI 资源形式登记、启用并加载。"
+    },
+    {
+      "id": "plugin.market",
+      "kind": "marketplace",
+      "label": "插件市场",
+      "status": "available",
+      "manifest": "../plugin-sources.json",
+      "requires": [
+        "plugin.host"
+      ],
+      "description": "插件市场源：Git 仓库（仓库根目录 plugin.json）、npm registry、npm 兼容镜像源；安装/启用/卸载由 plugin-manager.cjs 执行，市场页面是内置页面插件 market。"
+    },
+    {
+      "id": "plugins.dynamic",
+      "kind": "plugin-slot",
+      "label": "动态插件/扩展资源",
+      "status": "available",
+      "requires": [
+        "plugin.host"
+      ],
+      "description": "内置功能与外部插件都按 assosar.plugin/1 清单加载：页面插件（home/assignments/schedule/grades/market/settings）和首页小组件（clock）；安装目录为数据目录 plugins/。"
+    }
+  ]
+}

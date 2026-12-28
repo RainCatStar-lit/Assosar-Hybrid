@@ -1,0 +1,39 @@
+{
+  "schema": "assosar.user-state.module/1",
+  "module": "attachments",
+  "data": {
+    "semester": {
+      "id": "12",
+      "name": "2026 秋季学期（示例）",
+      "begin": "2026-09-01",
+      "end": "2027-01-31"
+    },
+    "items": [
+      {
+        "assignmentId": "11",
+        "assignmentName": "示例作业 A",
+        "subjectName": "示例学科",
+        "kind": "任务附件",
+        "name": "示例题目.pdf",
+        "url": "https://example.invalid/task.pdf"
+      },
+      {
+        "assignmentId": "12",
+        "assignmentName": "示例作业 B",
+        "subjectName": "示例学科",
+        "kind": "教师评语附件",
+        "name": "示例评语.pdf",
+        "url": "https://example.invalid/comment.pdf"
+      }
+    ],
+    "processedAssignments": 2,
+    "totalAssignments": 2,
+    "truncated": false
+  },
+  "meta": {
+    "updatedAt": "2026-12-28T02:00:00.000Z",
+    "source": "school.assignments.detail",
+    "status": "ok",
+    "count": 2
+  }
+}

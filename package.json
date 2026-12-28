@@ -1,0 +1,51 @@
+{
+  "name": "assosar-hybrid",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Assosar 桌面接口调试原型",
+  "author": "Assosar contributors",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "desktop:start": "electron .",
+    "desktop:test": "node --test --test-isolation=none desktop/policy.test.cjs desktop/github.test.cjs desktop/debug-service.test.cjs desktop/school-api.test.cjs desktop/login-probe.test.cjs desktop/auth-watcher.test.cjs desktop/credential-vault.test.cjs desktop/user-state-store.test.cjs desktop/school-sync.test.cjs desktop/plugin-manager.test.cjs desktop/user-state-service.test.cjs tests/desktop-update.test.mjs",
+    "desktop:selftest": "electron . --debug-selftest",
+    "desktop:pack": "electron-builder --win --x64 --publish never",
+    "desktop:verify": "node scripts/verify-desktop-artifacts.mjs",
+    "desktop:login-probe": "electron . --login-probe-config",
+    "desktop:state-sync": "electron . --state-sync"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2",
+    "js-yaml": "^4.1.1"
+  },
+  "devDependencies": {
+    "electron": ">=42.0.0 <45.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "cn.assosar.hybrid",
+    "productName": "AssosarHybrid",
+    "artifactName": "AssosarHybrid-Setup-${version}.${ext}",
+    "directories": {
+      "output": "build/desktop"
+    },
+    "files": [
+      "desktop/**",
+      "!desktop/**/*.test.cjs",
+      "backgroundPIC/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "verifyUpdateCodeSignature": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "RainCatStar-lit",
+        "repo": "Assosar-Sendelta_Extention",
+        "channel": "latest"
+      }
+    ]
+  },
+  "productName": "AssosarHybrid"
+}

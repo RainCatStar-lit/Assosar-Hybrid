@@ -1,0 +1,15 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "assignments",
+  "name": "作业",
+  "version": "1.0.0",
+  "kind": "page",
+  "title": "作业",
+  "subtitle": "查看当前学期的作业与附件",
+  "icon": "assignments",
+  "order": 20,
+  "sync": true,
+  "bare": false,
+  "entry": "renderer.js",
+  "description": "当前学期作业与附件"
+}

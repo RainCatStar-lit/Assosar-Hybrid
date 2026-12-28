@@ -1,0 +1,26 @@
+{
+  "schema": "assosar.user-state.module/1",
+  "module": "schedule",
+  "data": {
+    "range": {
+      "startDate": "2026-12-28",
+      "endDate": "2027-01-03",
+      "beginTime": "2026-12-28 00:00:00",
+      "endTime": "2027-01-03 23:59:59"
+    },
+    "items": [
+      {
+        "id": "s-1",
+        "name": "示例课程",
+        "beginTime": "2026-12-28 08:00:00",
+        "endTime": "2026-12-28 08:45:00"
+      }
+    ]
+  },
+  "meta": {
+    "updatedAt": "2026-12-28T02:00:00.000Z",
+    "source": "school.Schedule.ListScheduleByParent",
+    "status": "ok",
+    "count": 1
+  }
+}

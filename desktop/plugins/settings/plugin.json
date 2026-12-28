@@ -1,0 +1,15 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "settings",
+  "name": "设置",
+  "version": "1.0.0",
+  "kind": "page",
+  "title": "设置",
+  "subtitle": "账号、本地数据与工具",
+  "icon": "gear",
+  "order": 90,
+  "sync": false,
+  "bare": false,
+  "entry": "renderer.js",
+  "description": "账号、本地数据与工具"
+}

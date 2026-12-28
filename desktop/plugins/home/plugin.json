@@ -1,0 +1,15 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "home",
+  "name": "首页",
+  "version": "1.0.0",
+  "kind": "page",
+  "title": "首页",
+  "subtitle": "",
+  "icon": "home",
+  "order": 10,
+  "sync": false,
+  "bare": true,
+  "entry": "renderer.js",
+  "description": "背景上的首页小组件容器"
+}

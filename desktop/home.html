@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self'; img-src 'self' data: file:; base-uri 'none'; form-action 'none'">
+  <title>AssosarHybrid · 工作台</title>
+  <link rel="stylesheet" href="home.css">
+  <script src="home.js" defer></script>
+</head>
+<body>
+  <img id="appBackground" class="app-background" src="../backgroundPIC/Dijiang.png" alt="" aria-hidden="true">
+  <div class="app-scrim" aria-hidden="true"></div>
+  <div class="app">
+    <aside id="sidePanel" class="side-panel" aria-label="账号与导航">
+      <section id="loginPane" class="login-pane">
+        <div class="login-avatar" aria-hidden="true">A</div>
+        <h2>登录校宝</h2>
+        <p class="login-sub">账号密码只用于本次认证；完成人机验证后会进入工作台。</p>
+        <form id="loginForm" novalidate>
+          <label class="field" for="loginAccount">
+            <span>账号</span>
+            <input id="loginAccount" type="text" autocomplete="off" spellcheck="false" maxlength="50" placeholder="校宝账号 / 用户名">
+          </label>
+          <label class="field" for="loginPassword">
+            <span>密码</span>
+            <input id="loginPassword" type="password" autocomplete="off" spellcheck="false" maxlength="256" placeholder="请输入密码">
+          </label>
+          <button id="loginButton" class="primary-button" type="submit">
+            <span class="button-spinner" aria-hidden="true"></span>
+            <span id="loginButtonText">进入</span>
+          </button>
+        </form>
+        <p id="loginMessage" class="login-message" role="status" aria-live="polite"></p>
+        <div class="login-footer">
+          <button id="autoLoginToggle" class="switch" type="button" role="switch" aria-checked="false">
+            <span class="switch-track"><span class="switch-knob"></span></span>
+            <span>下一次自动登录</span>
+          </button>
+          <div class="consent">
+            <label class="consent-check"><input id="autoLoginConsent" type="checkbox"> 同意</label>
+            <button id="openAgreement" class="link-button" type="button">自动登录协议</button>
+          </div>
+        </div>
+        <p class="login-footnote">下次打开时，点击“自动登录”才会使用已保存的凭据；遇到人机验证会在内嵌官方登录页完成。</p>
+      </section>
+
+      <section id="accountRail" class="account-rail" hidden aria-label="当前账号">
+        <div id="railAvatar" class="rail-avatar">A</div>
+        <div class="rail-account">
+          <strong id="railName">已登录</strong>
+          <span id="railSchool"></span>
+        </div>
+        <span class="rail-dot" title="已登录" aria-label="已登录"></span>
+      </section>
+
+      <nav id="sideNav" class="side-nav" aria-label="主导航" hidden></nav>
+
+      <button id="logoutButton" class="logout-button" type="button" title="返回登录页" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></svg>
+        <span class="logout-label">返回登录页</span>
+      </button>
+    </aside>
+
+    <main id="contentMain" class="content" hidden>
+      <header id="contentHeader" class="content-header">
+        <div class="content-title">
+          <p class="eyebrow">ASSOSAR WORKSPACE</p>
+          <h2 id="pageTitle">首页</h2>
+          <p id="contentSubtitle" class="subtitle"></p>
+        </div>
+        <div class="content-actions">
+          <span id="syncInfo" class="sync-info"></span>
+          <button id="syncFullButton" class="ghost-button" type="button" title="忽略节流，重新核对全部作业详情（较慢）" hidden>完整核对</button>
+          <button id="syncButton" class="primary-button compact" type="button" hidden>同步数据</button>
+        </div>
+      </header>
+      <div id="syncProgress" class="sync-progress" hidden>
+        <div class="sync-progress-row">
+          <span id="syncProgressText">准备同步</span>
+          <span id="syncProgressPercent"></span>
+        </div>
+        <div class="sync-progress-track" role="progressbar" aria-label="同步进度">
+          <div id="syncProgressBar" class="sync-progress-value"></div>
+        </div>
+      </div>
+      <p id="contentMessage" class="content-message" role="status" aria-live="polite"></p>
+
+      <div id="pluginRoot" class="plugin-root"></div>
+    </main>
+  </div>
+
+  <div id="agreementModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-agreement="true"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="agreementTitle">
+      <h2 id="agreementTitle">自动登录协议</h2>
+      <div class="agreement-copy">
+        <p>开启“下一次自动登录”并登录成功后，AssosarHybrid 会将你的校宝账号和密码保存在本机，用于下次点击“自动登录”时发起认证。</p>
+        <p>凭据通过 Windows 系统安全存储加密；不会写入业务 JSON，不会显示在界面或日志中，也不会提供给插件或第三方。</p>
+        <p>每次打开应用后，仍需要你点击“自动登录”才会使用已保存凭据。校宝出现人机验证时，会在内嵌官方登录页要求你完成验证；自动登录不保证绕过验证。</p>
+        <p>你可以随时关闭“下一次自动登录”、取消本协议或清除已保存凭据。</p>
+      </div>
+      <div class="modal-actions">
+        <button id="agreementCancel" class="ghost-button" type="button">取消</button>
+        <button id="agreementAccept" class="primary-button compact" type="button">同意并开启</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

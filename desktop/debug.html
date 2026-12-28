@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>调试台 · Assosar 桌面版</title>
+  <link rel="stylesheet" href="debug.css">
+  <script src="debug.js" defer></script>
+</head>
+<body>
+  <main class="console">
+    <header class="console-head">
+      <div>
+        <h1>Assosar 调试台</h1>
+        <p>连通性测试、资源验证与登录测试。输入 <code>help</code> 查看命令，输入 <code>selftest</code> 运行自动自检。</p>
+      </div>
+      <span class="badge">DEBUG</span>
+    </header>
+    <section id="output" class="output" role="log" aria-live="polite" aria-label="调试输出"></section>
+    <section class="probe" id="login-probe" aria-label="登录测试">
+      <div class="probe-head">
+        <strong>登录测试</strong>
+        <span class="probe-hint">账号和密码只用于本次认证，不保存；前往认证会打开校宝官方登录页</span>
+        <span id="probe-status" class="probe-status" role="status"></span>
+      </div>
+      <div class="probe-body">
+        <div class="probe-fields">
+          <label>账号 <input id="probe-account" type="text" autocomplete="off" spellcheck="false" maxlength="50"></label>
+          <label>密码 <input id="probe-password" type="password" autocomplete="off" spellcheck="false" maxlength="256"></label>
+        </div>
+        <div class="probe-actions">
+          <button id="probe-config" type="button">检测人机验证</button>
+          <button id="probe-auth" type="button">前往认证</button>
+          <button id="probe-session" type="button">检查当前会话</button>
+        </div>
+      </div>
+      <p class="probe-note">点击「前往认证」会把账号密码尝试填入内嵌的校宝官方登录页；完成人机验证并登录成功后，会自动返回调试台。</p>
+    </section>
+    <div class="promptbar">
+      <label class="prompt" for="command">assosar&gt;</label>
+      <input id="command" class="command" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+        aria-label="调试命令" placeholder="输入命令，例如 selftest">
+      <span id="busy" class="busy" role="status" hidden>执行中…</span>
+    </div>
+  </main>
+</body>
+</html>

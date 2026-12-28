@@ -1,0 +1,11 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "clock",
+  "name": "日期时间",
+  "version": "1.0.0",
+  "kind": "widget",
+  "widgetType": "clock",
+  "order": 10,
+  "entry": "renderer.js",
+  "description": "首页右下角日期/时间小组件"
+}

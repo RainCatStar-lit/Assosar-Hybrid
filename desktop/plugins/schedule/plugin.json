@@ -1,0 +1,15 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "schedule",
+  "name": "课表",
+  "version": "1.0.0",
+  "kind": "page",
+  "title": "课表",
+  "subtitle": "本周课程安排",
+  "icon": "calendar",
+  "order": 30,
+  "sync": true,
+  "bare": false,
+  "entry": "renderer.js",
+  "description": "本周课程与活动"
+}

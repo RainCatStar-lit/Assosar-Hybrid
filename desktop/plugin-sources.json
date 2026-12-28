@@ -1,0 +1,28 @@
+{
+  "schema": "assosar.plugin-sources/1",
+  "sources": [
+    {
+      "id": "git",
+      "kind": "git",
+      "label": "Git 仓库",
+      "enabled": true,
+      "hint": "输入包含 plugin.json 的 Git 仓库地址"
+    },
+    {
+      "id": "npm",
+      "kind": "npm-registry",
+      "label": "npm",
+      "enabled": true,
+      "registry": "https://registry.npmjs.org",
+      "keyword": "assosar-plugin"
+    },
+    {
+      "id": "mirror",
+      "kind": "npm-registry",
+      "label": "镜像源",
+      "enabled": true,
+      "registry": "https://registry.npmmirror.com",
+      "keyword": "assosar-plugin"
+    }
+  ]
+}

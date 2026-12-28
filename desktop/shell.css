@@ -1,0 +1,73 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font: 13px "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  background: #0e1013;
+  color: #eef0f3;
+}
+header {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  background: #1b1d22;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  color: #fff;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.brand, .home-button {
+  -webkit-app-region: no-drag;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  background: transparent;
+  font-size: 17px;
+  letter-spacing: .02em;
+}
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, #f06a8a 0%, #c94665 100%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1;
+}
+.brand:hover .brand-mark { filter: brightness(1.1); }
+.brand strong { font-weight: 700; letter-spacing: .02em; }
+.home-button {
+  height: 26px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: #d6dae1;
+  font-size: 12px;
+}
+.home-button:hover { background: rgba(231, 91, 123, .14); border-color: #7a4553; color: #ffd0db; }
+.controls { margin-left: auto; align-self: stretch; display: flex; }
+.controls button {
+  width: 44px;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  color: #c9ced7;
+  font: inherit;
+  font-size: 16px;
+  -webkit-app-region: no-drag;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.controls button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.controls button[data-action="close"]:hover { background: #a83d50; }

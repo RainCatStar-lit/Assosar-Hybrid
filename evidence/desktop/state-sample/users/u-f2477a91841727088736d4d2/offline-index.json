@@ -1,0 +1,52 @@
+{
+  "schema": "assosar.user-state.module/1",
+  "module": "offline-index",
+  "data": {
+    "version": 1,
+    "semesterId": "12",
+    "semester": {
+      "id": "12",
+      "name": "2026 秋季学期（示例）",
+      "begin": "2026-09-01",
+      "end": "2027-01-31"
+    },
+    "listFingerprint": "aba99aa8bb27994812cc32b2f35797b061e9a373a97a7199723e0d19381934ad",
+    "lastListAt": "2026-12-28T02:00:00.000Z",
+    "lastFullVerifyAt": "2026-12-28T02:00:00.000Z",
+    "lastDetailsAt": "2026-12-28T02:00:00.000Z",
+    "details": {
+      "11": {
+        "listHash": "13fc8948772bd2716de230b30bed7538f34af30dd419df59f0343947d960666d",
+        "detailHash": "057df9cd001956e3aeae5248118171eb7a01878eec4ef165788d737f534405d8",
+        "attachmentsHash": "db3730035783088014da1ca00a87815be1e4afb57dac0b785a9b4e8f3079b1a1",
+        "attachmentCount": 1,
+        "verifiedAt": "2026-12-28T02:00:00.000Z",
+        "lastAttemptAt": "2026-12-28T02:00:00.000Z",
+        "status": "ok"
+      },
+      "12": {
+        "listHash": "67a3cf6fcdcc1942b1bfdd739a0e08765d4e9e3a0fe167d2a56fcac79004fa44",
+        "detailHash": "37cf133d82be95ce45346bc187d5873d0c928f133d7d9cec45b2f25334a8fe45",
+        "attachmentsHash": "cea3c393e835bc9456b52bce0813c51c7cbd7df62b3ccade3750fc67d25f504d",
+        "attachmentCount": 1,
+        "verifiedAt": "2026-12-28T02:00:00.000Z",
+        "lastAttemptAt": "2026-12-28T02:00:00.000Z",
+        "status": "ok"
+      }
+    },
+    "stats": {
+      "total": 2,
+      "selected": 2,
+      "skipped": 0,
+      "succeeded": 2,
+      "failed": 0,
+      "verified": 2
+    }
+  },
+  "meta": {
+    "updatedAt": "2026-12-28T02:00:00.000Z",
+    "source": "school.assignments.detail",
+    "status": "ok",
+    "count": 2
+  }
+}

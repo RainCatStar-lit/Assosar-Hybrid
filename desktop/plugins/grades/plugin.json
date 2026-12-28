@@ -1,0 +1,15 @@
+{
+  "schema": "assosar.plugin/1",
+  "id": "grades",
+  "name": "成绩",
+  "version": "1.0.0",
+  "kind": "page",
+  "title": "成绩",
+  "subtitle": "当前学期成绩概览",
+  "icon": "chart",
+  "order": 40,
+  "sync": true,
+  "bare": false,
+  "entry": "renderer.js",
+  "description": "当前学期成绩"
+}

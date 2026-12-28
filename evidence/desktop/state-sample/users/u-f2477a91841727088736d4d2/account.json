@@ -1,0 +1,18 @@
+{
+  "schema": "assosar.user-state.module/1",
+  "module": "account",
+  "data": {
+    "studentInfoId": 90001,
+    "orgId": 7001,
+    "schoolId": 3001,
+    "orgUserId": 8001,
+    "loginName": "sample-student",
+    "cName": "示例学生",
+    "schoolName": "示例学校"
+  },
+  "meta": {
+    "updatedAt": "2026-12-28T02:00:00.000Z",
+    "source": "school.account.get",
+    "status": "ok"
+  }
+}

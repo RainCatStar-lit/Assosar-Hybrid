@@ -1,0 +1,592 @@
+{
+  "schema": "assosar.school-api/1",
+  "generatedFrom": "evidence/2.0/api-map.json（44 个已观察接口）+ 学生端登录页脚本（GetLoginCaptchaConfig，共 45 个）",
+  "generatedAt": "2026-12-15T01:50:21.236Z",
+  "notes": [
+    "所有接口仅登记结构信息，不包含 Cookie、令牌、请求值或响应值。",
+    "capability 决定是否可调用：school.read 当前开启；school.write / school.unknown / school.read.staff / session.login.flow 默认关闭。",
+    "非 GET 的只读接口（例如课表、资料库、问卷查询）其 body 字段也记录在 bodyFields 中。",
+    "当前包含 API 地图中的 44 个已观察接口和学生端登录页公开的 GetLoginCaptchaConfig；419 个仅静态发现、未经请求验证的接口不在清单中。",
+    "GetLoginCaptchaConfig 来自校宝学生端登录页脚本；Login 请求字段以登录页脚本为准（password 为前端哈希，不是明文）。",
+    "登录流程操作不在通用 api call 中开放；供宿主登录测试工具使用。"
+  ],
+  "counts": {
+    "total": 45,
+    "school.read": 28,
+    "school.write": 3,
+    "session.login.flow": 4,
+    "school.read.staff": 5,
+    "school.unknown": 5
+  },
+  "operations": [
+    {
+      "id": "school.Attendance.GetAttendanceStatistic",
+      "method": "GET",
+      "path": "/api/Attendance/GetAttendanceStatistic",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "AttendanceType",
+        "BeginTime",
+        "EndTime"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Attendance.GetCurrentSchoolYearTime",
+      "method": "POST",
+      "path": "/api/Attendance/GetCurrentSchoolYearTime",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Attendance.GetOpenOcpSchools",
+      "method": "GET",
+      "path": "/api/Attendance/GetOpenOcpSchools",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Attendance.GetSubjectAttendanceDetail",
+      "method": "GET",
+      "path": "/api/Attendance/GetSubjectAttendanceDetail",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "AttendanceState",
+        "BeginTime",
+        "EndTime",
+        "Page.PageIndex",
+        "Page.PageSize",
+        "SubjectId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Attendance.GetSubjectAttendanceStatistic",
+      "method": "GET",
+      "path": "/api/Attendance/GetSubjectAttendanceStatistic",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "BeginTime",
+        "EndTime"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Attendance.IsEnableDinner",
+      "method": "GET",
+      "path": "/api/Attendance/IsEnableDinner",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.DynamicScore.GetGpa",
+      "method": "GET",
+      "path": "/api/DynamicScore/GetGpa",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.DynamicScore.GetStuSemesterDynamicScore",
+      "method": "GET",
+      "path": "/api/DynamicScore/GetStuSemesterDynamicScore",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.DynamicScore.IsStudentSemesterScoreStorage",
+      "method": "GET",
+      "path": "/api/DynamicScore/IsStudentSemesterScoreStorage",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.DynamicScore.ListGpaSettings",
+      "method": "GET",
+      "path": "/api/DynamicScore/ListGpaSettings",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Exam.GetList",
+      "method": "GET",
+      "path": "/api/Exam/GetList",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "beginTime",
+        "endTime",
+        "key",
+        "pageIndex",
+        "pageSize",
+        "semesterId",
+        "subjectId",
+        "typeId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Exam.GetStuExamTypeListForSelect",
+      "method": "GET",
+      "path": "/api/Exam/GetStuExamTypeListForSelect",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.Exam.GetStuSubjectListForSelect",
+      "method": "GET",
+      "path": "/api/Exam/GetStuSubjectListForSelect",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.LearningTask.ContinueAnswerForLearningtask",
+      "method": "GET",
+      "path": "/api/LearningTask/ContinueAnswerForLearningtask",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.write",
+      "classification": "write",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.LearningTask.GetDetail",
+      "aliases": [
+        "school.assignments.detail"
+      ],
+      "method": "GET",
+      "path": "/api/LearningTask/GetDetail",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "learningTaskId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.LearningTask.GetList",
+      "aliases": [
+        "school.assignments.list"
+      ],
+      "method": "GET",
+      "path": "/api/LearningTask/GetList",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "beginTime",
+        "endTime",
+        "key",
+        "mode",
+        "pageIndex",
+        "pageSize",
+        "semesterId",
+        "subjectId",
+        "typeId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.LearningTask.GetStuLearningTaskTypeListForSelect",
+      "method": "GET",
+      "path": "/api/LearningTask/GetStuLearningTaskTypeListForSelect",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.LearningTask.GetStuSubjectListForSelect",
+      "method": "GET",
+      "path": "/api/LearningTask/GetStuSubjectListForSelect",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "semesterId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.LearningTask.Save",
+      "method": "POST",
+      "path": "/api/LearningTask/Save",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.write",
+      "classification": "write",
+      "queryParams": [],
+      "bodyFields": [
+        "learningTaskId",
+        "learningTaskStudentDocuments",
+        "remark"
+      ]
+    },
+    {
+      "id": "school.LearningTask.UploadDocument",
+      "method": "POST",
+      "path": "/api/LearningTask/UploadDocument",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.write",
+      "classification": "write",
+      "queryParams": [],
+      "bodyFields": [
+        "EAP2",
+        "fileBase"
+      ]
+    },
+    {
+      "id": "school.Lms.HasLmsSite",
+      "method": "GET",
+      "path": "/api/Lms/HasLmsSite",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetCode",
+      "method": "POST",
+      "path": "/api/MemberShip/GetCode",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "session.login.flow",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetCurrentOrgConfigByOrg",
+      "method": "GET",
+      "path": "/api/MemberShip/GetCurrentOrgConfigByOrg",
+      "baseUrl": "https://sendeltastaff.schoolis.cn",
+      "capability": "school.read.staff",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetCurrentStudentInfo",
+      "aliases": [
+        "school.account.get"
+      ],
+      "method": "GET",
+      "path": "/api/MemberShip/GetCurrentStudentInfo",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetCurrentUser",
+      "method": "GET",
+      "path": "/api/MemberShip/GetCurrentUser",
+      "baseUrl": "https://sendeltastaff.schoolis.cn",
+      "capability": "school.read.staff",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetLoginCaptchaConfig",
+      "method": "GET",
+      "path": "/api/MemberShip/GetLoginCaptchaConfig",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "session.login.flow",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetOrg",
+      "method": "GET",
+      "path": "/api/MemberShip/GetOrg",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.GetStudentCaptchaForLogin",
+      "method": "GET",
+      "path": "/api/MemberShip/GetStudentCaptchaForLogin",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "session.login.flow",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.IsEnableStudentCustomForm",
+      "method": "GET",
+      "path": "/api/MemberShip/IsEnableStudentCustomForm",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.ListUsedQuestionnaireTypes",
+      "method": "GET",
+      "path": "/api/MemberShip/ListUsedQuestionnaireTypes",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.MemberShip.Login",
+      "method": "POST",
+      "path": "/api/MemberShip/Login",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "session.login.flow",
+      "classification": "write",
+      "queryParams": [
+        "captcha"
+      ],
+      "bodyFields": [
+        "captchaVerifyParam",
+        "name",
+        "password",
+        "timestamp",
+        "isWeekPassword",
+        "LanguageType"
+      ]
+    },
+    {
+      "id": "school.Schedule.ListScheduleByParent",
+      "method": "POST",
+      "path": "/api/Schedule/ListScheduleByParent",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": [
+        "beginTime",
+        "endTime"
+      ]
+    },
+    {
+      "id": "school.School.GetSchoolSemesters",
+      "aliases": [
+        "school.semesters.list"
+      ],
+      "method": "GET",
+      "path": "/api/School/GetSchoolSemesters",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.StudyAbroad.GetStudentPromotionIdByStudentId",
+      "method": "GET",
+      "path": "/api/StudyAbroad/GetStudentPromotionIdByStudentId",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.v2.basic.CareerAssessment.MyAssessments",
+      "method": "POST",
+      "path": "/v2/basic/CareerAssessment/MyAssessments",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.unknown",
+      "classification": "unknown",
+      "queryParams": [],
+      "bodyFields": []
+    },
+    {
+      "id": "school.v2.basic.Semester.GetSchoolNowOrNearestSemester",
+      "method": "POST",
+      "path": "/v2/basic/Semester/GetSchoolNowOrNearestSemester",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": [
+        "isFuture",
+        "schoolId"
+      ]
+    },
+    {
+      "id": "school.v2.clouddisk.File.Page",
+      "method": "POST",
+      "path": "/v2/clouddisk/File/Page",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.unknown",
+      "classification": "unknown",
+      "queryParams": [
+        "folderId"
+      ],
+      "bodyFields": [
+        "createAtOrder",
+        "formats",
+        "page",
+        "sizeOrder"
+      ]
+    },
+    {
+      "id": "school.v2.clouddisk.Folder.Page",
+      "method": "POST",
+      "path": "/v2/clouddisk/Folder/Page",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.unknown",
+      "classification": "unknown",
+      "queryParams": [
+        "parentId"
+      ],
+      "bodyFields": [
+        "createAtOrder",
+        "labelIds",
+        "page",
+        "sizeOrder"
+      ]
+    },
+    {
+      "id": "school.v2.clouddisk.Folder.StudentFolder",
+      "method": "POST",
+      "path": "/v2/clouddisk/Folder/StudentFolder",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.unknown",
+      "classification": "unknown",
+      "queryParams": [
+        "studentId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.v2.clouddisk.Share.ListSharedToMeTeachers",
+      "method": "GET",
+      "path": "/v2/clouddisk/Share/ListSharedToMeTeachers",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [
+        "studentId"
+      ],
+      "bodyFields": []
+    },
+    {
+      "id": "school.v2.clouddisk.StudentShare.SharedToMePagedList",
+      "method": "POST",
+      "path": "/v2/clouddisk/StudentShare/SharedToMePagedList",
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "capability": "school.read",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": [
+        "formats",
+        "page",
+        "sortModel",
+        "stuInfoId"
+      ]
+    },
+    {
+      "id": "school.v2.questionnaire.MobileQuestionaire.BeingEvaluatorResultForStudent",
+      "method": "POST",
+      "path": "/v2/questionnaire/MobileQuestionaire/BeingEvaluatorResultForStudent",
+      "baseUrl": "https://sendeltastaff.schoolis.cn",
+      "capability": "school.unknown",
+      "classification": "unknown",
+      "queryParams": [],
+      "bodyFields": [
+        "beingEvaluatorId",
+        "id"
+      ]
+    },
+    {
+      "id": "school.v2.questionnaire.MobileQuestionaire.ListForStudent",
+      "method": "POST",
+      "path": "/v2/questionnaire/MobileQuestionaire/ListForStudent",
+      "baseUrl": "https://sendeltastaff.schoolis.cn",
+      "capability": "school.read.staff",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": [
+        "key",
+        "page",
+        "schoolId",
+        "type"
+      ]
+    },
+    {
+      "id": "school.v2.questionnaire.MobileQuestionaire.ListStatisticsForStudent",
+      "method": "POST",
+      "path": "/v2/questionnaire/MobileQuestionaire/ListStatisticsForStudent",
+      "baseUrl": "https://sendeltastaff.schoolis.cn",
+      "capability": "school.read.staff",
+      "classification": "read",
+      "queryParams": [],
+      "bodyFields": [
+        "page",
+        "schoolId"
+      ]
+    },
+    {
+      "id": "school.v2.questionnaire.Questionnaire.Detail",
+      "method": "POST",
+      "path": "/v2/questionnaire/Questionnaire/Detail",
+      "baseUrl": "https://sendeltastaff.schoolis.cn",
+      "capability": "school.read.staff",
+      "classification": "read",
+      "queryParams": [
+        "id"
+      ],
+      "bodyFields": []
+    }
+  ]
+}

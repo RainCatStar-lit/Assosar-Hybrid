@@ -1,0 +1,11 @@
+2026-12-25T06:59:41.338Z
+== 本地资源目录 ==
+[PASS] 资源目录可写：D:\SSAP\Assosar\resources
+== GitHub 资源 ==
+[WARN] GitHub Release 列表（本地缓存）：RainCatStar-lit/Assosar-Sendelta_Extention@v0.8.4-beta.1，2 个文件；GitHub API 请求受限
+[PASS] GitHub 文件下载与校验：assosar-0.8.4-beta.1.zip.sha256（91 B）
+== 校宝接口 ==
+[PASS] 校宝官网首页可达：HTTP 200
+[WARN] 校宝登录会话：网络可达，但尚未登录；运行 login 完成官方登录后重试
+---
+[INFO] 自检结果：通过 3，警告 2，失败 0

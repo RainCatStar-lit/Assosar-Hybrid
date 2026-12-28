@@ -1,0 +1,131 @@
+{
+  "schema": "assosar.environment/1",
+  "id": "assosar-desktop-prototype",
+  "version": "0.2.0",
+  "host": {
+    "kind": "electron",
+    "note": "当前参考宿主。环境注册表和资源索引不绑定 Electron，后续可迁移到 WebView2 或其他 Chromium 宿主；实际版本由运行时打印。"
+  },
+  "capabilities": [
+    {
+      "id": "resource.read",
+      "enabled": true,
+      "description": "读取已登记的资源索引和 GitHub Release 文件列表"
+    },
+    {
+      "id": "resource.download",
+      "enabled": true,
+      "description": "下载已登记的资源并校验大小和 SHA-256"
+    },
+    {
+      "id": "school.read",
+      "enabled": true,
+      "description": "调用已登记的学生端只读接口"
+    },
+    {
+      "id": "school.read.staff",
+      "enabled": false,
+      "description": "教师端/跨域只读接口（如问卷）；当前没有接入该域会话"
+    },
+    {
+      "id": "school.write",
+      "enabled": false,
+      "description": "已登记的写接口（上传、保存、提交等）；默认不授权，后续按模块评审后开启"
+    },
+    {
+      "id": "school.unknown",
+      "enabled": false,
+      "description": "API 地图中读写语义尚未确认的接口；确认前不开放"
+    },
+    {
+      "id": "session.login.flow",
+      "enabled": false,
+      "description": "登录和验证码流程接口；仅供宿主登录测试与登录服务使用，不作为通用 API 暴露"
+    },
+    {
+      "id": "session.guided",
+      "enabled": true,
+      "description": "用户在应用内官方页面手动登录并完成验证"
+    },
+    {
+      "id": "credential.store",
+      "enabled": true,
+      "requiresUserConsent": true,
+      "description": "用户明确同意并勾选自动登录协议后，使用系统安全存储加密保存校宝账号密码；不写入业务 JSON"
+    },
+    {
+      "id": "session.auto",
+      "enabled": true,
+      "requires": [
+        "credential.store"
+      ],
+      "description": "用户点击“自动登录”时使用已托管凭据发起认证；人机验证仍回退内嵌官方页面，不是打开即静默登录"
+    },
+    {
+      "id": "ui.host",
+      "enabled": false,
+      "description": "加载图形工作台/UI 资源；当前原型不加载旧 extension/workspace.html，等待 UI 组交付"
+    },
+    {
+      "id": "plugin.host",
+      "enabled": true,
+      "description": "插件宿主：加载内置/已安装插件的渲染脚本（无 Node 权限）；支持页面与首页小组件；插件仅由用户显式从 Git、npm 或镜像源安装"
+    }
+  ],
+  "services": [
+    {
+      "id": "school.session",
+      "kind": "session",
+      "provider": "embedded-chromium-profile",
+      "enabled": true,
+      "baseUrl": "https://sendeltastudent.schoolis.cn",
+      "allowedOrigins": [
+        "https://sendeltastudent.schoolis.cn",
+        "https://sendeltastaff.schoolis.cn"
+      ],
+      "sessionPartition": "persist:assosar-school",
+      "loginProvider": "session.guided",
+      "description": "官方页面手动登录；独立持久化 profile；不读取浏览器登录态"
+    },
+    {
+      "id": "github.release",
+      "kind": "resource-provider",
+      "provider": "github-releases",
+      "enabled": true,
+      "description": "读取资源索引中的 GitHub Release 配置，列出并下载资源"
+    },
+    {
+      "id": "resource.store",
+      "kind": "storage",
+      "provider": "filesystem",
+      "enabled": true,
+      "root": "resources",
+      "description": "应用资源目录；开发运行默认位于项目 resources/，安装版由 desktop-settings.json 指定"
+    },
+    {
+      "id": "credential.vault",
+      "kind": "credential-store",
+      "provider": "electron-safeStorage (Windows DPAPI)",
+      "enabled": true,
+      "requiresUserConsent": true,
+      "description": "用户同意后保存加密凭据；使用 Electron safeStorage，文件位于用户数据目录的 secrets/auto-login.json"
+    },
+    {
+      "id": "session.autoLogin",
+      "kind": "login-provider",
+      "provider": "stored-credential",
+      "enabled": true,
+      "requires": [
+        "credential.vault"
+      ],
+      "description": "用户点击“自动登录”时读取加密凭据并预填内嵌官方登录页；登录成功返回工作台"
+    },
+    {
+      "id": "debug.console",
+      "kind": "ui",
+      "provider": "built-in",
+      "enabled": true,
+      "description": "当前原型唯一界面：命令提示符式调试台"
+    }
+  ]
+}
