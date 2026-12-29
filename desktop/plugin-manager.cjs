@@ -17,6 +17,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 const zlib = require('node:zlib');
+const { THEME_FILENAME, parseThemeDocument } = require('./theme-contract.cjs');
 
 const PLUGIN_SCHEMA = 'assosar.plugin/1';
 const PLUGIN_SOURCES_SCHEMA = 'assosar.plugin-sources/1';
@@ -65,6 +66,10 @@ const DEFAULT_SOURCES = Object.freeze([
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isPluginId(id) {
+  return typeof id === 'string' && id === id.trim() && PLUGIN_ID_PATTERN.test(id);
 }
 
 function summarizeText(value, limit = 300) {
@@ -144,7 +149,7 @@ function parsePluginManifest(raw, options = {}) {
   const builtin = options?.builtin === true;
   if (!isPlainObject(raw)) throw new Error('plugin.json 必须是 JSON 对象');
   if (raw.schema !== PLUGIN_SCHEMA) throw new Error(`plugin.json 的 schema 必须是 ${PLUGIN_SCHEMA}`);
-  if (typeof raw.id !== 'string' || !PLUGIN_ID_PATTERN.test(raw.id)) {
+  if (!isPluginId(raw.id)) {
     throw new Error('插件 id 无效（需匹配 /^[a-z][a-z0-9-]{0,39}$/）');
   }
   if (!builtin && RESERVED_PLUGIN_IDS.has(raw.id)) {
@@ -159,7 +164,9 @@ function parsePluginManifest(raw, options = {}) {
   }
   const version = raw.version.trim();
 
-  if (raw.kind !== 'page' && raw.kind !== 'widget') throw new Error('插件 kind 必须是 page 或 widget');
+  if (raw.kind !== 'page' && raw.kind !== 'widget' && raw.kind !== 'theme') {
+    throw new Error('插件 kind 必须是 page、widget 或 theme');
+  }
   const kind = raw.kind;
 
   let title = '';
@@ -209,7 +216,12 @@ function parsePluginManifest(raw, options = {}) {
   }
   if (description.length > 4000) throw new Error('插件 description 过长');
 
-  const entry = validateEntryRelative(raw.entry);
+  let entry;
+  if (kind === 'theme') {
+    if (Object.hasOwn(raw, 'entry')) throw new Error('theme 插件不能提供 entry');
+  } else {
+    entry = validateEntryRelative(raw.entry);
+  }
 
   let widgetType;
   if (kind === 'widget') {
@@ -231,9 +243,9 @@ function parsePluginManifest(raw, options = {}) {
     order,
     sync,
     bare,
-    entry,
     description
   };
+  if (entry !== undefined) manifest.entry = entry;
   if (widgetType !== undefined) manifest.widgetType = widgetType;
   return manifest;
 }
@@ -299,7 +311,21 @@ async function resolveEntryPath(dir, entry) {
   return entryPath;
 }
 
-function makeDescriptor(manifest, { entryPath, builtin, enabled, valid, error }) {
+async function readThemeFile(dir) {
+  const file = path.join(dir, THEME_FILENAME);
+  try {
+    const stat = await fsp.lstat(file);
+    if (!stat.isFile()) throw new Error(`${THEME_FILENAME} 不是普通文件`);
+    if (stat.size > MAX_MANIFEST_BYTES) throw new Error(`${THEME_FILENAME} 过大`);
+    return parseThemeDocument(JSON.parse(await fsp.readFile(file, 'utf8')));
+  } catch (error) {
+    if (error?.code === 'ENOENT') throw new Error(`缺少根目录 ${THEME_FILENAME}`);
+    if (error instanceof SyntaxError) throw new Error(`${THEME_FILENAME} 不是有效的 JSON`);
+    throw error;
+  }
+}
+
+function makeDescriptor(manifest, { entryPath, builtin, enabled, activeThemeId, valid, error }) {
   const descriptor = {
     id: manifest.id,
     name: manifest.name,
@@ -313,7 +339,7 @@ function makeDescriptor(manifest, { entryPath, builtin, enabled, valid, error })
     bare: manifest.bare,
     entryPath,
     builtin: Boolean(builtin),
-    enabled: builtin ? true : Boolean(enabled),
+    enabled: manifest.kind === 'theme' ? Boolean(valid && activeThemeId === manifest.id && enabled) : builtin || Boolean(enabled),
     description: manifest.description
   };
   if (manifest.kind === 'widget') descriptor.widgetType = manifest.widgetType;
@@ -327,7 +353,7 @@ function makeFallbackDescriptor(raw, { dirName, builtin, enabled, error }) {
   const id = typeof source.id === 'string' && PLUGIN_ID_PATTERN.test(source.id)
     ? source.id
     : (PLUGIN_ID_PATTERN.test(String(dirName || '')) ? String(dirName) : 'invalid-plugin');
-  const kind = source.kind === 'widget' ? 'widget' : 'page';
+  const kind = source.kind === 'theme' || source.kind === 'widget' ? source.kind : 'page';
   const name = typeof source.name === 'string' && source.name.trim() ? source.name.trim() : id;
   const title = typeof source.title === 'string' ? source.title.trim() : '';
   const descriptor = {
@@ -343,7 +369,7 @@ function makeFallbackDescriptor(raw, { dirName, builtin, enabled, error }) {
     bare: source.bare === true,
     entryPath: '',
     builtin: Boolean(builtin),
-    enabled: builtin ? true : Boolean(enabled),
+    enabled: kind !== 'theme' && (builtin || Boolean(enabled)),
     description: typeof source.description === 'string' ? source.description.trim() : ''
   };
   if (kind === 'widget' && typeof source.widgetType === 'string' && WIDGET_TYPE_PATTERN.test(source.widgetType)) {
@@ -355,12 +381,13 @@ function makeFallbackDescriptor(raw, { dirName, builtin, enabled, error }) {
 }
 
 /**
- * Read plugin.json from `dir` and return a descriptor. Never throws for a bad
- * manifest/entry: the descriptor is returned with `valid: false` and `error`.
+ * Read a plugin directory and retain normalized manifest/theme data privately.
+ * Invalid manifests, entries, or themes produce a descriptor with diagnostics.
  */
-async function describePluginDir(dir, options = {}) {
+async function inspectPluginDir(dir, options = {}) {
   const builtin = options.builtin === true;
-  const enabled = builtin ? true : options.enabled !== false;
+  const enabled = options.enabled !== false;
+  const { activeThemeId } = options;
   const dirResolved = path.resolve(dir);
   const dirName = options.dirName || path.basename(dirResolved);
 
@@ -387,27 +414,30 @@ async function describePluginDir(dir, options = {}) {
     }
   }
   if (!manifest) {
-    return makeFallbackDescriptor(raw, { dirName, builtin, enabled, error: error || '插件清单无效' });
+    return { descriptor: makeFallbackDescriptor(raw, { dirName, builtin, enabled, error: error || '插件清单无效' }) };
   }
 
   let entryPath = '';
-  let entryError = null;
+  let theme;
   try {
-    entryPath = await resolveEntryPath(dirResolved, manifest.entry);
+    if (manifest.kind === 'theme') {
+      theme = await readThemeFile(dirResolved);
+    } else {
+      entryPath = await resolveEntryPath(dirResolved, manifest.entry);
+    }
   } catch (resolveError) {
-    entryError = describeError(resolveError);
-    entryPath = path.resolve(dirResolved, ...manifest.entry.split('/'));
+    error = describeError(resolveError);
+    if (manifest.entry) entryPath = path.resolve(dirResolved, ...manifest.entry.split('/'));
   }
-  if (options.checkDirName && options.dirName && options.dirName !== manifest.id) {
-    return makeDescriptor(manifest, {
-      entryPath, builtin, enabled, valid: false,
-      error: `目录名 "${options.dirName}" 与插件 ID "${manifest.id}" 不一致`
-    });
+  if ((options.checkDirName || (options.checkThemeDirName && manifest.kind === 'theme')) && dirName !== manifest.id) {
+    error = `目录名 "${dirName}" 与插件 ID "${manifest.id}" 不一致`;
   }
-  if (entryError) {
-    return makeDescriptor(manifest, { entryPath, builtin, enabled, valid: false, error: entryError });
-  }
-  return makeDescriptor(manifest, { entryPath, builtin, enabled, valid: true });
+  const descriptor = makeDescriptor(manifest, { entryPath, builtin, enabled, activeThemeId, valid: !error, error });
+  return { descriptor, manifest, theme: error ? undefined : theme };
+}
+
+async function describePluginDir(dir, options) {
+  return (await inspectPluginDir(dir, options)).descriptor;
 }
 
 // ---------------------------------------------------------------------------
@@ -1121,6 +1151,7 @@ async function stageGitPlugin(source, spec, stagingDir, runCommand) {
 
   const sourceDescriptor = await describePluginDir(cloneDir, { builtin: false, enabled: true });
   if (!sourceDescriptor.valid) throw new Error(`Git 仓库中的插件无效：${sourceDescriptor.error}`);
+  if (sourceDescriptor.kind === 'theme') return cloneDir;
 
   const destination = path.join(stagingDir, 'plugin');
   let symlinkFound = false;
@@ -1211,8 +1242,7 @@ function createPluginManager({
     : path.join(appRoot, 'desktop', 'plugin-sources.json');
   const doFetch = typeof fetchImpl === 'function' ? fetchImpl : null;
 
-  // Serialize mutating operations (install / uninstall / setEnabled) so that
-  // state writes and directory replacements never interleave.
+  // Serialize mutations so state writes and directory replacements never interleave.
   let mutationQueue = Promise.resolve();
   function enqueue(task) {
     const result = mutationQueue.then(task, task);
@@ -1230,14 +1260,14 @@ function createPluginManager({
     }
   }
 
-  // ---- enabled state -------------------------------------------------------
+  // ---- per-user plugin and theme state --------------------------------------
 
   async function readState() {
     let raw;
     try {
       raw = JSON.parse(await fsp.readFile(stateFile, 'utf8'));
     } catch {
-      return { schema: PLUGIN_STATE_SCHEMA, enabled: {} };
+      return { schema: PLUGIN_STATE_SCHEMA, enabled: {}, activeThemeId: null };
     }
     const enabled = {};
     if (isPlainObject(raw) && isPlainObject(raw.enabled)) {
@@ -1247,27 +1277,102 @@ function createPluginManager({
         }
       }
     }
-    return { schema: PLUGIN_STATE_SCHEMA, enabled };
+    const activeThemeId = raw?.schema === PLUGIN_STATE_SCHEMA && isPluginId(raw.activeThemeId)
+      ? raw.activeThemeId : null;
+    return { schema: PLUGIN_STATE_SCHEMA, enabled, activeThemeId };
   }
 
-  async function writeState(enabledMap) {
+  async function writeState({ enabled, activeThemeId }) {
     const clean = {};
-    for (const id of Object.keys(isPlainObject(enabledMap) ? enabledMap : {}).sort()) {
-      const value = enabledMap[id];
+    for (const id of Object.keys(enabled).sort()) {
+      const value = enabled[id];
       if (PLUGIN_ID_PATTERN.test(id) && !RESERVED_PLUGIN_IDS.has(id) && typeof value === 'boolean') {
         clean[id] = value;
       }
     }
     const document = { schema: PLUGIN_STATE_SCHEMA, enabled: clean };
+    if (activeThemeId !== null) document.activeThemeId = activeThemeId;
     await writeJsonAtomic(stateFile, document);
     return document;
   }
 
   function pluginDirFor(id) {
-    if (typeof id !== 'string' || !PLUGIN_ID_PATTERN.test(id)) throw new Error('插件 ID 无效');
+    if (!isPluginId(id)) throw new Error('插件 ID 无效');
     const resolved = path.resolve(pluginsRoot, id);
     if (!isStrictlyInside(pluginsRoot, resolved)) throw new Error('插件路径无效');
     return resolved;
+  }
+
+  async function isRegularDirectory(directory) {
+    try {
+      return (await fsp.lstat(directory)).isDirectory();
+    } catch (error) {
+      if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return false;
+      throw error;
+    }
+  }
+
+  async function locatePlugin(id, state) {
+    const bundled = path.join(builtinRoot, id);
+    const builtin = await isRegularDirectory(bundled);
+    if (!builtin && RESERVED_PLUGIN_IDS.has(id)) return null;
+    const directory = builtin ? bundled : pluginDirFor(id);
+    if (!builtin && !await isRegularDirectory(directory)) return null;
+    return inspectPluginDir(directory, {
+      builtin,
+      enabled: state.enabled[id] !== false,
+      activeThemeId: state.activeThemeId,
+      dirName: id,
+      checkDirName: true
+    });
+  }
+
+  function defaultTheme() {
+    return { id: null, tokens: {}, layout: {} };
+  }
+
+  function activeThemeFrom(id, theme) {
+    return { id, tokens: theme.tokens, layout: theme.layout };
+  }
+
+  async function getActiveTheme() {
+    const state = await readState();
+    const id = state.activeThemeId;
+    if (id === null || state.enabled[id] === false) return defaultTheme();
+    try {
+      const plugin = await locatePlugin(id, state);
+      if (plugin?.theme) return activeThemeFrom(id, plugin.theme);
+    } catch {
+      // Missing/unreadable or invalid theme files never prevent startup.
+    }
+    return defaultTheme();
+  }
+
+  async function activateTheme(id, state, plugin) {
+    if (id !== null && !plugin?.theme) {
+      return { ok: false, message: plugin?.descriptor.error || `主题未安装或无效：${id}` };
+    }
+    const wasDisabled = id !== null && state.enabled[id] === false;
+    if (state.activeThemeId !== id || wasDisabled) {
+      state.activeThemeId = id;
+      // Theme activation is the only source of truth. Remove any stale disabled flag.
+      if (wasDisabled) delete state.enabled[id];
+      await writeState(state);
+    }
+    return { ok: true, theme: id === null ? defaultTheme() : activeThemeFrom(id, plugin.theme) };
+  }
+
+  function setActiveTheme(id) {
+    return enqueue(async () => {
+      if (id !== null && !isPluginId(id)) return { ok: false, message: '主题 ID 无效' };
+      try {
+        const state = await readState();
+        const plugin = id !== null ? await locatePlugin(id, state) : null;
+        return await activateTheme(id, state, plugin);
+      } catch (error) {
+        return { ok: false, message: describeError(error) };
+      }
+    });
   }
 
   // ---- sources -------------------------------------------------------------
@@ -1293,7 +1398,14 @@ function createPluginManager({
     const builtinIds = new Set();
 
     for (const name of await listSubdirectories(builtinRoot)) {
-      const descriptor = await describePluginDir(path.join(builtinRoot, name), { builtin: true, enabled: true });
+      const descriptor = await describePluginDir(path.join(builtinRoot, name), {
+        builtin: true,
+        enabled: state.enabled[name] !== false,
+        activeThemeId: state.activeThemeId,
+        dirName: name,
+        checkThemeDirName: true
+      });
+      builtinIds.add(name);
       builtinIds.add(descriptor.id);
       descriptors.push(descriptor);
     }
@@ -1302,11 +1414,13 @@ function createPluginManager({
       const descriptor = await describePluginDir(path.join(pluginsRoot, name), {
         builtin: false,
         enabled: state.enabled[name] !== false,
+        activeThemeId: state.activeThemeId,
         dirName: name,
         checkDirName: true
       });
       if (descriptor.valid && (RESERVED_PLUGIN_IDS.has(descriptor.id) || builtinIds.has(descriptor.id))) {
         descriptor.valid = false;
+        if (descriptor.kind === 'theme') descriptor.enabled = false;
         descriptor.error = '插件 ID 与内置插件冲突';
       }
       descriptors.push(descriptor);
@@ -1404,26 +1518,45 @@ function createPluginManager({
 
   async function commitInstall(pluginRoot, stagingRoot) {
     if (!isStrictlyInside(stagingRoot, pluginRoot)) throw new Error('插件暂存目录无效');
-    const candidate = await describePluginDir(pluginRoot, { builtin: false, enabled: true });
+    const { descriptor: candidate, manifest, theme } = await inspectPluginDir(pluginRoot);
     if (!candidate.valid) throw new Error(candidate.error || '插件清单无效');
     const id = candidate.id;
-    if (RESERVED_PLUGIN_IDS.has(id)) throw new Error(`插件 id "${id}" 为内置插件保留，不能安装`);
+    if (RESERVED_PLUGIN_IDS.has(id) || await isRegularDirectory(path.join(builtinRoot, id))) {
+      throw new Error(`插件 id "${id}" 为内置插件保留，不能安装`);
+    }
 
-    await fsp.mkdir(pluginsRoot, { recursive: true });
     const finalDir = pluginDirFor(id);
     const state = await readState();
     const enabled = state.enabled[id] !== false;
 
-    let exists = false;
+    let installedStat;
     try {
-      await fsp.lstat(finalDir);
-      exists = true;
+      installedStat = await fsp.lstat(finalDir);
     } catch (error) {
       if (error?.code !== 'ENOENT') throw new Error(`无法检查已安装插件：${describeError(error)}`);
     }
+    const prior = installedStat?.isDirectory()
+      ? await inspectPluginDir(finalDir, { dirName: id, checkDirName: true }) : null;
+    const priorTheme = prior?.descriptor.kind === 'theme';
+    if ((priorTheme && !theme) || (prior?.manifest && !priorTheme && theme)) {
+      throw new Error('不能在主题插件与可执行插件之间切换类型，请先卸载旧插件');
+    }
+
+    if (theme) {
+      // Only the two validated data documents are installed. Neither Git nor
+      // npm packages may supply executable, CSS, or other runtime resources for themes.
+      pluginRoot = await fsp.mkdtemp(path.join(stagingRoot, 'theme-'));
+      await writeJsonAtomic(path.join(pluginRoot, 'plugin.json'), manifest);
+      await writeJsonAtomic(path.join(pluginRoot, THEME_FILENAME), theme);
+    }
+    if (state.activeThemeId === id && (!theme || !prior?.theme || !enabled)) {
+      // A fresh install (including recovery of a missing/invalid theme) is inactive.
+      state.activeThemeId = null;
+      await writeState(state);
+    }
 
     let backup = null;
-    if (exists) {
+    if (installedStat) {
       backup = path.join(pluginsRoot, `.old-${id}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`);
       try {
         await fsp.rename(finalDir, backup);
@@ -1440,7 +1573,7 @@ function createPluginManager({
     }
     if (backup) await fsp.rm(backup, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
 
-    return describePluginDir(finalDir, { builtin: false, enabled, dirName: id, checkDirName: true });
+    return describePluginDir(finalDir, { enabled, activeThemeId: state.activeThemeId, dirName: id, checkDirName: true });
   }
 
   async function installInternal(input) {
@@ -1464,12 +1597,6 @@ function createPluginManager({
       } else {
         throw new Error(`不支持的插件源类型：${source.kind}`);
       }
-      if (!isStrictlyInside(staging, pluginRoot)) throw new Error('插件暂存目录无效');
-      const candidate = await describePluginDir(pluginRoot, { builtin: false, enabled: true });
-      if (!candidate.valid) throw new Error(candidate.error || '插件清单无效');
-      if (RESERVED_PLUGIN_IDS.has(candidate.id)) {
-        throw new Error(`插件 id "${candidate.id}" 为内置插件保留，不能安装`);
-      }
       const plugin = await commitInstall(pluginRoot, staging);
       return { ok: true, plugin };
     } catch (error) {
@@ -1486,8 +1613,10 @@ function createPluginManager({
   // ---- uninstall -----------------------------------------------------------
 
   async function uninstallInternal(id) {
-    if (typeof id !== 'string' || !PLUGIN_ID_PATTERN.test(id)) return { ok: false, message: '插件 ID 无效' };
-    if (RESERVED_PLUGIN_IDS.has(id)) return { ok: false, message: '内置插件不能卸载' };
+    if (!isPluginId(id)) return { ok: false, message: '插件 ID 无效' };
+    if (RESERVED_PLUGIN_IDS.has(id) || await isRegularDirectory(path.join(builtinRoot, id))) {
+      return { ok: false, message: '内置插件不能卸载' };
+    }
     const target = pluginDirFor(id);
     let exists = false;
     try {
@@ -1509,13 +1638,17 @@ function createPluginManager({
         return { ok: false, message: `卸载插件失败：${describeError(error)}` };
       }
     }
-    if (Object.prototype.hasOwnProperty.call(state.enabled, id)) {
+    if (Object.hasOwn(state.enabled, id)) {
       delete state.enabled[id];
+      stateChanged = true;
+    }
+    if (state.activeThemeId === id) {
+      state.activeThemeId = null;
       stateChanged = true;
     }
     if (stateChanged) {
       try {
-        await writeState(state.enabled);
+        await writeState(state);
       } catch (error) {
         return { ok: false, message: `插件已删除，但保存启用状态失败：${describeError(error)}` };
       }
@@ -1538,29 +1671,30 @@ function createPluginManager({
   // ---- setEnabled ----------------------------------------------------------
 
   async function setEnabledInternal(id, enabled) {
-    if (typeof id !== 'string' || !PLUGIN_ID_PATTERN.test(id)) return { ok: false, message: '插件 ID 无效' };
+    if (!isPluginId(id)) return { ok: false, message: '插件 ID 无效' };
     if (typeof enabled !== 'boolean') return { ok: false, message: 'enabled 必须是布尔值' };
-    if (RESERVED_PLUGIN_IDS.has(id)) return { ok: false, message: '内置插件不能修改启用状态' };
-    const target = pluginDirFor(id);
-    try {
-      const stat = await fsp.lstat(target);
-      if (!stat.isDirectory()) return { ok: false, message: `插件未安装：${id}` };
-    } catch (error) {
-      if (error?.code === 'ENOENT') return { ok: false, message: `插件未安装：${id}` };
-      return { ok: false, message: `无法读取插件目录：${describeError(error)}` };
-    }
-
     const state = await readState();
+    const installed = await locatePlugin(id, state);
+    const plugin = installed?.descriptor;
+    if (plugin?.kind === 'theme') {
+      if (enabled || state.activeThemeId === id) {
+        const result = await activateTheme(enabled ? id : null, state, installed);
+        if (!result.ok) return result;
+      }
+      return { ok: true, plugin: { ...plugin, enabled } };
+    }
+    if (plugin?.builtin || RESERVED_PLUGIN_IDS.has(id)) {
+      return { ok: false, message: '内置插件不能修改启用状态' };
+    }
+    if (!plugin) return { ok: false, message: `插件未安装：${id}` };
+
     state.enabled[id] = enabled;
     try {
-      await writeState(state.enabled);
+      await writeState(state);
     } catch (error) {
       return { ok: false, message: `保存启用状态失败：${describeError(error)}` };
     }
-    const plugin = await describePluginDir(target, {
-      builtin: false, enabled, dirName: id, checkDirName: true
-    });
-    return { ok: true, plugin };
+    return { ok: true, plugin: { ...plugin, enabled } };
   }
 
   function setEnabled(id, enabled) {
@@ -1583,7 +1717,9 @@ function createPluginManager({
     search,
     install,
     uninstall,
-    setEnabled
+    setEnabled,
+    getActiveTheme,
+    setActiveTheme
   };
 }
 

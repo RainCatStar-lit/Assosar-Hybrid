@@ -7,7 +7,9 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "desktop:start": "electron .",
-    "desktop:test": "node --test --test-isolation=none desktop/policy.test.cjs desktop/github.test.cjs desktop/debug-service.test.cjs desktop/school-api.test.cjs desktop/login-probe.test.cjs desktop/auth-watcher.test.cjs desktop/credential-vault.test.cjs desktop/user-state-store.test.cjs desktop/school-sync.test.cjs desktop/plugin-manager.test.cjs desktop/user-state-service.test.cjs tests/desktop-update.test.mjs",
+    "desktop:test": "node --test --test-isolation=none desktop/policy.test.cjs desktop/github.test.cjs desktop/debug-service.test.cjs desktop/school-api.test.cjs desktop/login-probe.test.cjs desktop/auth-watcher.test.cjs desktop/credential-vault.test.cjs desktop/user-state-store.test.cjs desktop/school-sync.test.cjs desktop/plugin-manager.test.cjs desktop/theme-contract.test.cjs desktop/user-state-service.test.cjs tests/desktop-update.test.mjs",
+    "desktop:validate-theme": "node scripts/validate-desktop-theme.cjs",
+    "desktop:theme-smoke": "node scripts/smoke-desktop-theme.cjs",
     "desktop:selftest": "electron . --debug-selftest",
     "desktop:pack": "electron-builder --win --x64 --publish never",
     "desktop:verify": "node scripts/verify-desktop-artifacts.mjs",
@@ -32,6 +34,7 @@
     "files": [
       "desktop/**",
       "!desktop/**/*.test.cjs",
+      "!desktop/**/*.smoke.cjs",
       "backgroundPIC/**"
     ],
     "win": {

@@ -69,7 +69,7 @@
     {
       "id": "plugin.host",
       "enabled": true,
-      "description": "插件宿主：加载内置/已安装插件的渲染脚本（无 Node 权限）；支持页面与首页小组件；插件仅由用户显式从 Git、npm 或镜像源安装"
+      "description": "插件宿主：页面与首页小组件的可信 JavaScript 共享工作台及其 IPC 桥（无 Node 权限）；主题只加载校验后的 JSON。外部插件由用户从 Git、npm 或兼容镜像源显式安装。"
     }
   ],
   "services": [

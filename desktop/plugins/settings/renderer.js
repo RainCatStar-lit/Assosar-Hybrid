@@ -12,6 +12,64 @@
     return element;
   };
 
+  const loadThemeControls = async (ctx, parent) => {
+    const label = ctx.make('label', '', '界面主题');
+    label.htmlFor = 'themeSelect';
+    const select = ctx.make('select', 'market-select');
+    select.id = 'themeSelect';
+    select.disabled = true;
+    select.setAttribute('aria-describedby', 'themeControlStatus');
+    const control = ctx.make('div', 'theme-control');
+    const status = ctx.make('p', 'settings-note theme-control-status');
+    status.id = 'themeControlStatus';
+    status.setAttribute('role', 'status');
+    const report = (text, error = false) => {
+      status.classList.toggle('error', error);
+      status.textContent = text;
+    };
+    control.append(label, select);
+    parent.append(control, status);
+    const option = (value, text) => {
+      const element = ctx.make('option', '', text);
+      element.value = value;
+      return element;
+    };
+    select.append(option('', '经典（默认）'));
+    let current = '';
+    try {
+      const [list, active] = await Promise.all([window.assosarUI.listPlugins(), ctx.getActiveTheme()]);
+      if (!list?.ok || !active?.ok) throw new Error('无法读取可用主题。');
+      for (const theme of list.plugins.filter(plugin => plugin.kind === 'theme' && plugin.valid !== false)) {
+        select.append(option(theme.id, theme.name || theme.id));
+      }
+      current = active.theme.id || '';
+      select.value = current;
+      select.disabled = false;
+    } catch (error) {
+      report(error?.message || '无法读取可用主题。', true);
+      return;
+    }
+    select.addEventListener('change', async () => {
+      const next = select.value;
+      select.setAttribute('aria-busy', 'true');
+      // Keep the live control focused and prevent overlapping writes.
+      if (select.dataset.saving) { select.value = current; return; }
+      select.dataset.saving = 'true';
+      try {
+        const result = await ctx.setActiveTheme(next || null);
+        if (!result?.ok) throw new Error(result?.message || '切换主题失败。');
+        current = result.theme.id || '';
+        report(current ? '主题已启用，无需重启。' : '已恢复经典主题。');
+      } catch (error) {
+        report(error?.message || '切换主题失败。', true);
+      } finally {
+        select.value = current;
+        select.removeAttribute('aria-busy');
+        delete select.dataset.saving;
+      }
+    });
+  };
+
   const render = ctx => {
     const snapshot = ctx.getSnapshot();
     const savedInfo = ctx.getSavedInfo();
@@ -19,6 +77,11 @@
     ctx.clear(root);
     const grid = ctx.make('div', 'settings-grid');
     root.append(grid);
+
+    const appearance = card(ctx, '外观');
+    appearance.append(ctx.make('p', 'settings-note', '主题仅更改界面样式和预设布局；切换后保留当前页面，无需重启。更多主题可在插件市场安装。'));
+    grid.append(appearance);
+    void loadThemeControls(ctx, appearance);
 
     const accountCard = card(ctx, '当前账号');
     const account = ctx.make('div', 'settings-content');

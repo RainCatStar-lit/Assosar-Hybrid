@@ -5,6 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('assosarUI', {
   bootstrap: () => ipcRenderer.invoke('ui:bootstrap'),
   getTheme: () => ipcRenderer.invoke('ui:theme'),
+  getActiveTheme: () => ipcRenderer.invoke('theme:get-active'),
+  setActiveTheme: id => ipcRenderer.invoke('theme:set-active', { id }),
   getHomeWidgets: () => ipcRenderer.invoke('ui:home-widgets'),
   logout: () => ipcRenderer.invoke('ui:logout'),
   listPlugins: () => ipcRenderer.invoke('plugin:list'),

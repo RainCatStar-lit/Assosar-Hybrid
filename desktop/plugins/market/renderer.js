@@ -10,6 +10,7 @@
     const wrap = ctx.make('div', 'market');
     root.append(wrap);
     const status = ctx.make('p', 'market-status');
+    status.setAttribute('role', 'status');
     wrap.append(status);
     const setStatus = (text, kind = 'info') => {
       status.textContent = text || '';
@@ -47,7 +48,7 @@
       }
     }
     sourcesCard.append(sourceList);
-    sourcesCard.append(ctx.make('p', 'market-note', '插件是本地渲染层 JS（没有 Node 权限）；安装即信任其代码。作业、课表、成绩、时钟和插件市场本身都是插件。'));
+    sourcesCard.append(ctx.make('p', 'market-note', '主题包只读取声明式 JSON，不执行代码。页面和小组件是运行在工作台中的 JavaScript，能访问页面以及工作台已开放的接口，请只安装信任的来源。'));
     wrap.append(sourcesCard);
 
     const installCard = ctx.make('article', 'market-card');
@@ -73,6 +74,12 @@
         try {
           const result = await ui.installPlugin({ sourceId: gitSource.id, spec });
           if (result?.ok) {
+            if (result.plugin?.kind === 'theme') {
+              await ctx.refreshActiveTheme();
+              ctx.setContentMessage(`已安装主题：${result.plugin.name || result.plugin.id}。可手动启用。`, 'ok');
+              if (wrap.isConnected) ctx.rerender();
+              return;
+            }
             ctx.setContentMessage(`已安装插件${result.plugin?.name ? '：' + result.plugin.name : ''}，正在重新加载。`, 'ok');
             await ctx.reloadPlugins();
             return;
@@ -141,6 +148,12 @@
             try {
               const installed = await ui.installPlugin({ sourceId: item.sourceId || sourceId, spec: item.spec || item.name });
               if (installed?.ok) {
+                if (installed.plugin?.kind === 'theme') {
+                  await ctx.refreshActiveTheme();
+                  ctx.setContentMessage(`已安装主题：${installed.plugin.name || installed.plugin.id}。可手动启用。`, 'ok');
+                  if (wrap.isConnected) ctx.rerender();
+                  return;
+                }
                 ctx.setContentMessage(`已安装插件${installed.plugin?.name ? '：' + installed.plugin.name : ''}，正在重新加载。`, 'ok');
                 await ctx.reloadPlugins();
                 return;
@@ -170,17 +183,76 @@
     const installedCard = ctx.make('article', 'market-card');
     installedCard.append(ctx.make('h3', '', '已安装插件'));
     const installedList = ctx.make('div', 'market-installed');
+    const themeRows = new Map();
+    let themeMutation = false;
+    const updateThemeRows = activeId => {
+      for (const [id, controls] of themeRows) {
+        controls.active = id === activeId;
+        controls.badge.textContent = controls.active ? '已启用' : '已停用';
+        controls.badge.classList.toggle('market-badge-on', controls.active);
+        controls.badge.classList.toggle('market-badge-off', !controls.active);
+        controls.toggle.textContent = controls.active ? '停用' : '启用';
+        controls.toggle.setAttribute('aria-pressed', String(controls.active));
+      }
+    };
     for (const plugin of plugins) {
       const row = ctx.make('div', 'market-installed-row');
       const info = ctx.make('div', 'market-installed-info');
       const title = ctx.make('div', 'market-installed-title');
+      const theme = plugin.kind === 'theme';
+      const active = plugin.enabled !== false && plugin.valid !== false;
       title.append(ctx.make('strong', '', plugin.name || plugin.id || '未命名插件'));
-      title.append(badge(ctx, plugin.builtin ? '内置' : (plugin.enabled === false ? '已停用' : '已启用'), plugin.builtin ? 'market-badge-builtin' : plugin.enabled === false ? 'market-badge-off' : 'market-badge-on'));
-      title.append(badge(ctx, plugin.kind === 'page' ? '页面' : plugin.kind === 'widget' ? '小组件' : String(plugin.kind || '插件'), 'market-badge-kind'));
+      if (plugin.builtin) title.append(badge(ctx, '内置', 'market-badge-builtin'));
+      const statusBadge = badge(ctx, plugin.valid === false ? '无效' : active ? '已启用' : '已停用', active ? 'market-badge-on' : 'market-badge-off');
+      if (theme || !plugin.builtin) title.append(statusBadge);
+      title.append(badge(ctx, theme ? '主题' : plugin.kind === 'page' ? '页面' : plugin.kind === 'widget' ? '小组件' : String(plugin.kind || '插件'), 'market-badge-kind'));
       info.append(title);
-      info.append(ctx.make('span', 'market-muted', `${plugin.id || ''} · ${plugin.version || '—'}${plugin.builtin ? ' · 内置插件' : plugin.entryUrl ? ' · ' + plugin.entryUrl : ''}`));
+      info.append(ctx.make('span', 'market-muted', `${plugin.id || ''} · ${plugin.version || '—'}`));
       row.append(info);
-      if (!plugin.builtin) {
+      if (theme) {
+        const actions = ctx.make('div', 'market-actions');
+        const toggle = ctx.make('button', 'ghost-button', active ? '停用' : '启用');
+        toggle.type = 'button';
+        toggle.disabled = plugin.valid === false;
+        toggle.setAttribute('aria-pressed', String(active));
+        const controls = { toggle, badge: statusBadge, active };
+        if (plugin.valid !== false) themeRows.set(plugin.id, controls);
+        toggle.addEventListener('click', async () => {
+          if (themeMutation) return;
+          themeMutation = true;
+          try {
+            const result = await ctx.setActiveTheme(controls.active ? null : plugin.id);
+            if (!result?.ok) throw new Error(result?.message || '切换主题失败。');
+            updateThemeRows(result.theme.id);
+            setStatus(result.theme.id ? `已启用主题：${plugin.name || plugin.id}。` : '已恢复经典主题。', 'ok');
+          } catch (error) {
+            setStatus(error?.message || '切换主题失败。', 'error');
+          } finally { themeMutation = false; }
+        });
+        actions.append(toggle);
+        if (!plugin.builtin) {
+          const remove = ctx.make('button', 'ghost-button danger', '卸载');
+          remove.type = 'button';
+          remove.addEventListener('click', async () => {
+            if (themeMutation) return;
+            themeMutation = true;
+            try {
+              const result = await ui.uninstallPlugin(plugin.id);
+              if (!result?.ok) throw new Error(result?.message || '卸载主题失败。');
+              const activeTheme = await ctx.refreshActiveTheme();
+              if (!activeTheme?.ok) throw new Error('主题已卸载，但无法更新外观；请重新打开工作台。');
+              themeRows.delete(plugin.id);
+              updateThemeRows(activeTheme.theme.id);
+              row.remove();
+              setStatus(`已卸载主题：${plugin.name || plugin.id}。`, 'ok');
+            } catch (error) {
+              setStatus(error?.message || '卸载主题失败。', 'error');
+            } finally { themeMutation = false; }
+          });
+          actions.append(remove);
+        }
+        row.append(actions);
+      } else if (!plugin.builtin) {
         const actions = ctx.make('div', 'market-actions');
         const toggle = ctx.make('button', 'ghost-button', plugin.enabled === false ? '启用' : '停用');
         toggle.type = 'button';

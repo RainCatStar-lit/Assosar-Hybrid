@@ -70,7 +70,7 @@ desktop/
   - 成绩：当前学期科目、分数/总分、等级、更新时间。
   - 设置：当前账号、数据目录、清理自动登录凭据、打开数据目录、打开调试台、打开校宝原站。
 - **动画**：未登录/登录后切换时侧栏宽度过渡、登录区淡入、右侧内容 `appIn` 滑入；首页淡入；同步进度条用宽度过渡（不是跳变）；登录按钮保留旋转加载动画。
-- **样式**：深灰底 + 玫瑰红强调；去掉圆角，面板贴合；卡片/输入框/按钮直角细边框。
+- **样式**：经典为默认的深灰底、玫瑰红强调和直角边框；Flour · Paper 可热切换为暖白、磨砂和圆角。主题只改变工作台和应用标题栏的样式及预设布局。
 - **同步**：右上角有「同步数据」和「完整核对」；同步时显示阶段/百分比/当前项进度条。登录后若没有用户状态、上次同步未完成或缺少离线索引，会自动同步一次；作业详情全量获取，不再有 200 个上限。详见「增量同步与离线索引」。
 - 当前 UI 是桌面端自有数据视图，不是 UI 组的 0.8.4 界面；页面已由插件渲染，后续可以把右侧页面整体换成新的 UI 插件。
 
@@ -95,12 +95,13 @@ desktop/
   ] }
   ```
 - 当前内置 `type: "clock"`：右下角日期/时间，支持 `locale`、`showDate`、`showTime`、`enabled`；宿主通过 `ui:home-widgets` IPC 下发，主页渲染并每秒更新。
-- 新增组件类型时在 `home.js` 的 `renderHomeWidgets` 里加分支即可（配置/接口不变）；未知类型会被忽略，空清单则首页只显示背景。
+- 新增组件类型由插件调用 `registerWidget` 注册，再在小组件清单中配置；未知类型会被忽略，空清单则首页只显示背景。主题的 `layout.clock` 可调整内置时钟角落。
 
 ### 插件系统与市场（AssosarHybrid）
 
 - 插件包：目录 + `plugin.json`（schema `assosar.plugin/1`）。`kind: "page"` 提供页面（`title`、`icon`、`order`、`sync`、`bare`、`entry`）；`kind: "widget"` 提供首页小组件（`widgetType`、`entry`）。入口是相对插件目录的 `.js`，由主进程校验路径并返回 `file://` 地址；主进程从不 `require`/执行插件代码。
-- 内置插件在 `desktop/plugins/<id>/`，页面 id：`home`、`assignments`、`schedule`、`grades`、`market`、`settings`；小组件 id：`clock`。外部插件安装到 `数据目录/plugins/<id>/`，启用状态存 `plugins-state.json`。
+- `kind: "theme"` 使用固定的 `theme.json`（`assosar.theme/1`），没有 JS 入口。同一数据根只激活一套，卸载活动主题回退到经典。配置契约、三个可运行模板和 LLM 生成提示词见[插件 SDK](plugin-sdk.md)。
+- 内置插件在 `desktop/plugins/<id>/`，页面 id：`home`、`assignments`、`schedule`、`grades`、`market`、`settings`；小组件 id：`clock`；主题 id：`flour-paper`。外部插件安装到 `数据目录/plugins/<id>/`，启用状态存 `plugins-state.json`。
 - 主页宿主（`home.js`）只管登录、侧栏、主题、插件清单/脚本加载、页面 chrome、同步引擎和协议弹窗；页面渲染委托给插件。插件通过 `window.AssosarPlugins.registerPage/registerWidget` 注册，宿主提供 `ctx`（`container`、`make/clear`、`getSnapshot`、`setContentMessage`、`runSync`、`getSavedInfo`、`forgetSavedCredentials`、`reloadPlugins` 等）。
 - 插件市场页面 `market`：列出启用源、npm/镜像搜索、Git URL 直接安装、已安装插件的启用/停用/卸载。资源索引 `plugin.market` 指向 `plugin-sources.json`；`plugins.dynamic` 状态 `available`；`plugin.host` capability 已启用。
 - 源适配（`plugin-manager.cjs`）：

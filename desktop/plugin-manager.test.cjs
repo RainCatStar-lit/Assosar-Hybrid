@@ -19,6 +19,7 @@ const {
   PLUGIN_STATE_SCHEMA,
   BUILTIN_PLUGIN_IDS
 } = require('./plugin-manager.cjs');
+const { THEME_SCHEMA } = require('./theme-contract.cjs');
 
 // ---------------------------------------------------------------------------
 // Fixture helpers
@@ -64,6 +65,14 @@ function manifest(overrides = {}) {
     description: '演示插件描述',
     ...overrides
   };
+}
+
+function themeManifest(id, overrides = {}) {
+  return { schema: PLUGIN_SCHEMA, id, kind: 'theme', name: id, version: '1.0.0', ...overrides };
+}
+
+function themeJson(fields = {}) {
+  return JSON.stringify({ schema: THEME_SCHEMA, ...fields });
 }
 
 async function writeFiles(dir, files) {
@@ -331,7 +340,10 @@ test('validates plugin manifest fields and entry paths strictly', () => {
     [manifest({ name: '   ' }), /name/],
     [manifest({ version: '' }), /version/],
     [manifest({ version: '1.0.0; rm -rf /' }), /version/],
-    [manifest({ kind: 'theme' }), /kind/],
+    [manifest({ kind: 'other' }), /kind/],
+    [manifest({ kind: 'theme' }), /entry/],
+    [themeManifest('theme-null-entry', { entry: null }), /entry/],
+    [themeManifest('theme-empty-entry', { entry: '' }), /entry/],
     [manifest({ title: '' }), /title/],
     [manifest({ title: undefined }), /title/],
     [manifest({ kind: 'widget', widgetType: undefined }), /widgetType/],
@@ -1131,6 +1143,205 @@ test('install validates source, spec and package specifiers before touching the 
   // No plugin directory or temp directory was left behind.
   assert.deepEqual(await readDirectoryIfExists(path.join(env.dataRoot, 'plugins')), []);
   assert.deepEqual(await manager.listPlugins(), []);
+});
+
+test('switches themes exclusively, persists across managers, and uses the same state through plugin toggles', async t => {
+  const env = await makeEnvironment(t);
+  const root = path.join(env.dataRoot, 'plugins');
+  const themeA = 'theme-a';
+  const themeB = 'theme-b';
+  const tokens = { titlebar: '#Ab1020', backgroundOpacity: 0.5 };
+  const layout = { clock: 'bottom-left', panelStyle: 'frosted' };
+  const bundled = 'flour-paper';
+  await writeBuiltin(env, themeManifest(bundled), { 'theme.json': themeJson({ layout: { loginPlacement: 'left' } }) });
+  await writePluginDir(path.join(root, themeA), themeManifest(themeA), { 'theme.json': themeJson({ tokens, layout }) });
+  await writePluginDir(path.join(root, themeB), themeManifest(themeB), { 'theme.json': themeJson() });
+  await writePluginDir(path.join(root, 'demo-plugin'), manifest());
+
+  const defaults = { id: null, tokens: {}, layout: {} };
+  const manager = createManager(env);
+  const rows = async () => (await manager.listPlugins()).filter(plugin => plugin.kind === 'theme');
+  const enabled = async () => (await rows()).filter(plugin => plugin.enabled).map(plugin => plugin.id);
+  assert.equal(Object.hasOwn(parsePluginManifest(themeManifest('manifest-test')), 'entry'), false);
+  assert.deepEqual(await manager.getActiveTheme(), defaults);
+  assert.deepEqual(await enabled(), []);
+  assert.ok((await rows()).every(plugin => plugin.valid && plugin.entryPath === ''));
+  assert.equal((await rows()).find(plugin => plugin.id === bundled).builtin, true);
+
+  assert.deepEqual(await manager.setActiveTheme(themeA), { ok: true, theme: { id: themeA, tokens, layout } });
+  assert.deepEqual(await enabled(), [themeA]);
+  assert.deepEqual(await createManager(env).getActiveTheme(), { id: themeA, tokens, layout });
+  assert.equal((await readStateFile(env)).activeThemeId, themeA);
+  assert.equal((await manager.setEnabled(themeB, false)).plugin.enabled, false);
+  assert.equal((await manager.getActiveTheme()).id, themeA, 'disabling an inactive theme is a no-op');
+  assert.equal((await manager.setEnabled('demo-plugin', false)).ok, true);
+  assert.equal((await manager.getActiveTheme()).id, themeA, 'page writes preserve theme selection');
+
+  assert.equal((await manager.setEnabled(themeB, true)).plugin.enabled, true);
+  assert.deepEqual(await enabled(), [themeB]);
+  assert.deepEqual(await manager.getActiveTheme(), { id: themeB, tokens: {}, layout: {} });
+  assert.equal((await manager.setEnabled(bundled, true)).plugin.builtin, true);
+  assert.deepEqual(await enabled(), [bundled]);
+  assert.deepEqual(await manager.getActiveTheme(), { id: bundled, tokens: {}, layout: { loginPlacement: 'left' } });
+  assert.match((await manager.uninstall(bundled)).message, /内置插件/);
+  assert.equal((await manager.setEnabled(bundled, false)).plugin.enabled, false);
+  assert.deepEqual(await manager.getActiveTheme(), defaults);
+  assert.deepEqual(await enabled(), []);
+
+  assert.equal((await manager.setActiveTheme(themeA)).ok, true);
+  assert.deepEqual(await manager.setActiveTheme(null), { ok: true, theme: defaults });
+  assert.equal(Object.hasOwn(await readStateFile(env), 'activeThemeId'), false);
+  assert.equal((await manager.setActiveTheme(themeB)).ok, true);
+  assert.equal((await manager.uninstall(themeB)).ok, true);
+  assert.deepEqual(await createManager(env).getActiveTheme(), defaults);
+  const state = await readStateFile(env);
+  assert.equal(Object.hasOwn(state, 'activeThemeId'), false);
+  assert.deepEqual(state.enabled, { 'demo-plugin': false });
+
+  for (const bad of [undefined, '../theme-a', 'theme-a\n', {}, 'demo-plugin', 'not-installed']) {
+    assert.equal((await manager.setActiveTheme(bad)).ok, false);
+  }
+});
+
+test('revalidates active themes on every read and falls back for disabled, tampered, or missing data', async t => {
+  const env = await makeEnvironment(t);
+  const id = 'local-theme';
+  const directory = path.join(env.dataRoot, 'plugins', id);
+  const manager = createManager(env);
+  const defaults = { id: null, tokens: {}, layout: {} };
+  const file = path.join(directory, 'theme.json');
+  const valid = themeJson({ tokens: { titlebar: '#112244' } });
+  await writePluginDir(directory, themeManifest(id), { 'theme.json': valid });
+  assert.equal((await manager.setActiveTheme(id)).ok, true);
+
+  const state = await readStateFile(env);
+  await fsp.writeFile(manager.stateFile, JSON.stringify({ ...state, enabled: { [id]: false } }));
+  assert.deepEqual(await manager.getActiveTheme(), defaults);
+  assert.equal((await manager.listPlugins())[0].enabled, false);
+  assert.equal((await manager.setActiveTheme(id)).ok, true, 'activation clears legacy disabled state');
+  assert.equal((await manager.getActiveTheme()).id, id);
+
+  const external = path.join(env.root, 'other-theme.json');
+  await fsp.rename(file, external);
+  assert.deepEqual(await manager.getActiveTheme(), defaults);
+  let linked = false;
+  try {
+    await fsp.symlink(external, file, 'file');
+    linked = true;
+  } catch { /* Windows may prohibit symlink creation outside Developer Mode. */ }
+  if (linked) {
+    assert.deepEqual(await manager.getActiveTheme(), defaults);
+    assert.match((await manager.listPlugins())[0].error, /不是普通文件/);
+    await fsp.unlink(file);
+  }
+  for (const tampered of ['{not json', themeJson({ tokens: { titlebar: 'url(https://example.test)' } }),
+    themeJson({ layout: { clock: 'center' } }), themeJson({ css: 'div{}' })]) {
+    await fsp.writeFile(file, tampered);
+    assert.deepEqual(await manager.getActiveTheme(), defaults);
+    const [invalid] = await manager.listPlugins();
+    assert.equal(invalid.valid, false);
+    assert.equal(invalid.enabled, false);
+    assert.equal((await manager.setActiveTheme(id)).ok, false);
+  }
+  await fsp.writeFile(file, valid);
+  await fsp.writeFile(path.join(directory, 'plugin.json'), JSON.stringify(themeManifest(id, { entry: null })));
+  assert.deepEqual(await manager.getActiveTheme(), defaults);
+  assert.equal((await manager.setEnabled(id, false)).ok, true, 'still resets a tampered active theme');
+  assert.equal(Object.hasOwn(await readStateFile(env), 'activeThemeId'), false);
+});
+
+test('installs and upgrades npm themes with only validated data files', async t => {
+  const env = await makeEnvironment(t);
+  const id = 'npm-theme';
+  const base = themeManifest(id, { permissions: ['network'], style: 'styles.css' });
+  const data = (color = '#224466') => themeJson({ tokens: { titlebar: color } });
+  const extraFiles = {
+    'package.json': JSON.stringify({ scripts: { preinstall: 'node renderer.js' } }),
+    'renderer.js': 'throw new Error("must not execute");',
+    'styles.css': 'header { background: red; }',
+    'assets/icon.svg': '<svg/>',
+    'bin/tool.exe': 'not copied'
+  };
+  const tarball = (pluginManifest, files) => npmTarball({ 'plugin.json': JSON.stringify(pluginManifest), ...files });
+  const packages = {
+    '1.0.0': tarball(base, { 'theme.json': data(), ...extraFiles }),
+    '1.1.0': tarball({ ...base, version: '1.1.0' }, { 'theme.json': data('#995522'), ...extraFiles }),
+    '2.0.0': tarball({ ...base, version: '2.0.0', entry: 'renderer.js' }, { 'theme.json': data(), ...extraFiles }),
+    '3.0.0': tarball({ ...base, version: '3.0.0' }, { 'nested/theme.json': data() }),
+    '4.0.0': tarball({ ...base, version: '4.0.0' }, { 'theme.json': data('#invalid') }),
+    '5.0.0': tarball(manifest({ id, version: '5.0.0' }), { 'renderer.js': extraFiles['renderer.js'] })
+  };
+  const cdn = 'https://cdn.example.test/';
+  const versions = Object.fromEntries(Object.keys(packages).map(version => [version, { dist: { tarball: `${cdn}${version}` } }]));
+  const fetchImpl = async url => {
+    if (url === `https://registry.npmjs.org/${id}`) return responseJson({ versions, 'dist-tags': { latest: '1.0.0' } });
+    const archive = packages[new URL(url).pathname.slice(1)];
+    if (!url.startsWith(cdn) || !archive) throw new Error(`unexpected URL ${url}`);
+    return responseBinary(archive);
+  };
+  const manager = createManager(env, { fetchImpl, runCommand: () => assert.fail('npm install must not spawn') });
+  const install = version => manager.install({ sourceId: 'npm', spec: `${id}@${version}` });
+  const first = await install('latest');
+  assert.equal(first.ok, true, first.message);
+  assert.equal(first.plugin.enabled, false);
+  assert.equal(first.plugin.entryPath, '');
+  const installed = path.join(manager.pluginsRoot, id);
+  assert.deepEqual((await fsp.readdir(installed)).sort(), ['plugin.json', 'theme.json']);
+  const stored = JSON.parse(await fsp.readFile(path.join(installed, 'plugin.json'), 'utf8'));
+  for (const key of ['entry', 'permissions', 'style']) assert.equal(Object.hasOwn(stored, key), false);
+  assert.equal((await manager.setActiveTheme(id)).ok, true);
+  assert.equal((await manager.getActiveTheme()).tokens.titlebar, '#224466');
+  const upgrade = await install('1.1.0');
+  assert.equal(upgrade.ok, true, upgrade.message);
+  assert.equal(upgrade.plugin.enabled, true);
+  assert.equal((await manager.getActiveTheme()).tokens.titlebar, '#995522');
+  for (const [version, pattern] of [['2.0.0', /entry/], ['3.0.0', /根目录 theme\.json/],
+    ['4.0.0', /#RRGGBB/], ['5.0.0', /可执行插件/]]) {
+    const invalid = await install(version);
+    assert.equal(invalid.ok, false);
+    assert.match(invalid.message, pattern);
+    assert.equal((await manager.getActiveTheme()).tokens.titlebar, '#995522');
+  }
+  assert.deepEqual(await fsp.readdir(manager.pluginsRoot), [id]);
+  // A fresh install must not restore a stale state from a missing directory.
+  await fsp.rename(installed, path.join(env.root, 'removed-theme'));
+  assert.equal((await install('latest')).plugin.enabled, false);
+  assert.equal((await manager.getActiveTheme()).id, null);
+});
+
+test('validates Git themes, installs only data, and protects bundled theme ids', async t => {
+  if (!gitExists()) return t.skip('git 不可用');
+  const env = await makeEnvironment(t);
+  const id = 'git-theme';
+  const repository = path.join(env.root, 'git-theme-repo');
+  await initGitRepo(repository, themeManifest(id), {
+    'theme.json': themeJson({ layout: { contentWidth: 'reading' } }),
+    'renderer.js': 'throw new Error("must not execute");',
+    'nested/theme.json': '{not read',
+    'extra.css': 'header {}'
+  });
+  const manager = createManager(env);
+  const install = () => manager.install({ sourceId: 'git', spec: pathToFileURL(repository).href });
+  await writeBuiltin(env, themeManifest(id), { 'theme.json': themeJson() });
+  const collision = await install();
+  assert.equal(collision.ok, false);
+  assert.match(collision.message, /内置插件保留/);
+  await fsp.rename(path.join(manager.builtinRoot, id), path.join(env.root, 'unused-built-in'));
+
+  const good = await install();
+  assert.equal(good.ok, true, good.message);
+  assert.equal(good.plugin.enabled, false);
+  assert.deepEqual((await fsp.readdir(path.join(manager.pluginsRoot, id))).sort(), ['plugin.json', 'theme.json']);
+  assert.equal((await manager.setEnabled(id, true)).ok, true);
+  assert.deepEqual((await manager.getActiveTheme()).layout, { contentWidth: 'reading' });
+
+  await writeFiles(repository, { 'theme.json': themeJson({ layout: { contentWidth: 'out-of-contract' } }) });
+  runGit(repository, ['add', 'theme.json']);
+  runGit(repository, ['commit', '-q', '-m', 'invalid theme']);
+  const invalid = await install();
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.message, /Git 仓库中的插件无效.*contentWidth/);
+  assert.deepEqual((await manager.getActiveTheme()).layout, { contentWidth: 'reading' });
 });
 
 test('BUILTIN_PLUGIN_IDS covers the documented builtin ids', () => {

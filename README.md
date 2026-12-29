@@ -1,4 +1,4 @@
-﻿# [桌面端] AssosarHybrid
+# [桌面端] AssosarHybrid
 
 AssosarHybrid 是一个可插件化的校宝学生工作台 Windows 桌面端。当前版本 0.2.0。
 
@@ -10,8 +10,8 @@ AssosarHybrid 是一个可插件化的校宝学生工作台 Windows 桌面端。
 - 首页：Dijiang 背景 + 右下角日期/时间（时钟是插件）。
 - 页面插件：作业、课表、成绩、插件市场、设置。
 - 同步：账号、学期、课表、成绩、全部作业附件（无 200 条截断）；离线索引 `offline-index.json`；列表关键帧 + 变更项立即重取 + 滚动复核 + 12 小时全量核对；主页进度条。
-- 插件市场：Git 仓库、npm、npm 兼容镜像源（默认 registry.npmjs.org / registry.npmmirror.com）；外部插件安装到用户数据目录，渲染层 JS，无 Node 权限。
-- 主题：深灰 + 玫瑰红；背景和首页小组件均有配置接口（`desktop/theme.json`、`desktop/home-widgets.json`）。
+- 插件市场：可从 Git、npm、npm 兼容镜像安装页面、小组件和主题。页面、小组件执行可信 JavaScript；主题只读取声明式 JSON。
+- 外观：默认「经典」深灰玫瑰红，另有 [Flour · Paper](https://github.com/RainCatStar-lit/Assosar-Hybrid-Themes) 暖白主题。可在「设置 → 外观 → 界面主题」或插件市场热切换，不重启、不重载当前页面。壁纸独立于主题包。
 
 ## 快速开始
 
@@ -35,7 +35,8 @@ desktop/
   home-widgets.json        首页小组件清单（clock）
   plugin-manager.cjs       插件清单校验、Git/npm/镜像源搜索与安装、启用/卸载
   plugin-sources.json      插件市场源
-  plugins/                 内置插件（home/assignments/schedule/grades/market/settings + clock）
+  theme-contract.cjs       主题令牌及布局预设校验
+  plugins/                 内置页面、clock 小组件、Flour · Paper 主题
   school-sync.cjs          全量/增量同步与离线索引
   registry/                环境注册表、资源索引、校宝 API 清单
   *.test.cjs               Node 测试
@@ -46,7 +47,7 @@ evidence/desktop/          验证记录与截图（示例数据已标注）
 
 ## 插件格式
 
-插件目录需有 `plugin.json`（schema `assosar.plugin/1`）和入口 JS：
+插件目录需有 `plugin.json`（schema `assosar.plugin/1`）。页面和小组件需要相对 JS 入口，例如：
 
 ```json
 {
@@ -65,7 +66,8 @@ evidence/desktop/          验证记录与截图（示例数据已标注）
 - `kind: "page"`：页面插件，用 `window.AssosarPlugins.registerPage(id, ctx => {...})` 注册；`ctx.container` 是页面容器，`ctx.getSnapshot()` 读取本地状态，`ctx.make/clear` 创建 DOM，`ctx.setContentMessage`、`ctx.runSync` 等为宿主能力。
 - `kind: "widget"`：首页小组件插件，用 `window.AssosarPlugins.registerWidget(type, (container, config) => cleanup)` 注册；`desktop/home-widgets.json` 决定启用哪些 type。
 - 外部插件由插件市场安装到 `<数据目录>/plugins/<id>/`；内置插件在 `desktop/plugins/`，内置 id 不允许外部覆盖。
-- 外部插件是本地渲染层 JS，没有 Node 权限；安装即信任代码来源。
+- `kind: "theme"`：和 `plugin.json` 同层提供 `theme.json`（`assosar.theme/1`），不能有 `entry`。可设置配色、圆角、间距、侧栏宽度、时钟角落、登录面板位置、内容宽度、磨砂与动效；不能注入代码、CSS、网络资源或改变业务流程。
+- 页面/小组件虽没有 Node 权限，仍共享工作台 DOM 和已暴露的接口，只安装信任的来源。详见[插件作者接口与 LLM 模板](docs/plugin-sdk.md)。
 
 ## 插件市场源
 

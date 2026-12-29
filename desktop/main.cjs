@@ -39,7 +39,11 @@ let currentView = 'home';
 let activeTab = 'home';
 let authContext = null;
 const smoke = !app.isPackaged && process.argv.includes('--desktop-smoke');
-if (smoke) app.setPath('userData', fs.mkdtempSync(path.join(app.getPath('temp'), 'assosar-smoke-')));
+const themeSmoke = smoke && process.argv.find(arg => arg.startsWith('--theme-smoke='))?.split('=')[1];
+if (smoke) {
+  const tempRoot = themeSmoke && process.env.ASSOSAR_THEME_SMOKE_TEMP || app.getPath('temp');
+  app.setPath('userData', fs.mkdtempSync(path.join(tempRoot, 'assosar-smoke-')));
+}
 const loginProbeConfigMode = !smoke && process.argv.includes('--login-probe-config');
 const stateSyncMode = !smoke && process.argv.includes('--state-sync');
 const selftestArg = process.argv.find(arg => arg === '--debug-selftest' || arg.startsWith('--debug-selftest='));
@@ -235,6 +239,7 @@ function beginAuth({ name, password, returnView, pendingSave = null } = {}) {
 
 async function buildHomeSnapshot() {
   const autoLogin = await credentialVault.getInfo();
+  if (themeSmoke) return { ok: true, loggedIn: false, account: null, state: null, autoLogin, dataRoot };
   const account = await schoolApi.call('school.account.get');
   if (account.kind !== 'ok' || !account.data || account.data.studentInfoId == null) {
     return { ok: true, loggedIn: false, account: null, state: null, autoLogin, dataRoot };
@@ -386,6 +391,45 @@ function pluginDescriptorForRenderer(plugin) {
   return { ...rest, entryUrl: entryPath ? pathToFileURL(entryPath).href : null };
 }
 
+let titlebarThemeRevision = 0;
+async function publishTitlebarTheme() {
+  const revision = ++titlebarThemeRevision;
+  try {
+    const shell = win;
+    if (!shell || shell.isDestroyed() || !pluginManager) return;
+    const contents = shell.webContents;
+    const { tokens } = await pluginManager.getActiveTheme();
+    if (revision === titlebarThemeRevision && win === shell && !contents.isDestroyed()
+        && contents.getURL() === pathToFileURL(shellFile).href) {
+      contents.send('shell:theme-titlebar', tokens.titlebar ?? null);
+    }
+  } catch (error) {
+    console.error('无法同步标题栏主题：', error);
+  }
+}
+
+ipcMain.handle('theme:get-active', async event => {
+  if (!homeTrusted(event)) return { ok: false, message: '请求被拒绝。' };
+  if (!pluginManager) return { ok: false, message: '插件管理器尚未准备就绪。' };
+  try {
+    return { ok: true, theme: await pluginManager.getActiveTheme() };
+  } catch (error) {
+    return { ok: false, message: error?.message || '读取主题失败。' };
+  }
+});
+
+ipcMain.handle('theme:set-active', async (event, payload) => {
+  if (!homeTrusted(event)) return { ok: false, message: '请求被拒绝。' };
+  if (!pluginManager) return { ok: false, message: '插件管理器尚未准备就绪。' };
+  try {
+    const result = await pluginManager.setActiveTheme(payload?.id);
+    if (result.ok) await publishTitlebarTheme();
+    return result;
+  } catch (error) {
+    return { ok: false, message: error?.message || '应用主题失败。' };
+  }
+});
+
 ipcMain.handle('plugin:list', async event => {
   if (!homeTrusted(event)) return { ok: false, message: '请求被拒绝。' };
   if (!pluginManager) return { ok: false, message: '插件管理器尚未准备就绪。' };
@@ -418,6 +462,7 @@ ipcMain.handle('plugin:install', async (event, payload) => {
   if (!sourceId || !spec) return { ok: false, message: '请选择插件源并填写包名或地址。' };
   try {
     const result = await pluginManager.install({ sourceId, spec });
+    if (result?.plugin?.kind === 'theme') await publishTitlebarTheme();
     if (result?.plugin) result.plugin = pluginDescriptorForRenderer(result.plugin);
     return result;
   } catch (error) {
@@ -432,6 +477,7 @@ ipcMain.handle('plugin:set-enabled', async (event, payload) => {
   if (!id || !PAGE_ID_PATTERN.test(id)) return { ok: false, message: '插件 ID 无效。' };
   try {
     const result = await pluginManager.setEnabled(id, payload?.enabled === true);
+    if (result?.plugin?.kind === 'theme') await publishTitlebarTheme();
     if (result?.plugin) result.plugin = pluginDescriptorForRenderer(result.plugin);
     return result;
   } catch (error) {
@@ -445,7 +491,9 @@ ipcMain.handle('plugin:uninstall', async (event, payload) => {
   const id = typeof payload?.id === 'string' ? payload.id.slice(0, 40) : '';
   if (!id || !PAGE_ID_PATTERN.test(id)) return { ok: false, message: '插件 ID 无效。' };
   try {
-    return await pluginManager.uninstall(id);
+    const result = await pluginManager.uninstall(id);
+    await publishTitlebarTheme();
+    return result;
   } catch (error) {
     return { ok: false, message: error?.message || '卸载插件失败。' };
   }
@@ -550,6 +598,7 @@ function createWindow() {
     for (const view of views) if (!view.webContents.isDestroyed()) view.webContents.close();
     win = homeView = school = debugView = null;
   });
+  win.webContents.on('did-finish-load', () => { void publishTitlebarTheme(); });
   const shellLoaded = win.loadFile(shellFile);
   const homeLoaded = homeView.webContents.loadFile(homeFile);
   const debugLoaded = debugView.webContents.loadFile(debugFile);
@@ -573,6 +622,9 @@ function createWindow() {
         throw new Error('Desktop smoke assertions failed: ' + JSON.stringify({ shell, home, debug }));
       }
       console.log('Desktop smoke passed: shell home button, home nav/login, debug console.');
+      if (themeSmoke) await require('./theme-electron.smoke.cjs').run({
+        mode: themeSmoke, home: homeView.webContents, shell: win.webContents
+      });
       app.exit(0);
     }).catch(error => { console.error(error); app.exit(1); });
     setTimeout(() => app.exit(1), 20_000).unref();

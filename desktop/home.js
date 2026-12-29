@@ -68,6 +68,21 @@ let loadToken = 0;
 let pluginLoadSeq = 0;
 let hideProgressTimer = null;
 
+// Only the host maps validated theme data to its own CSS properties. Plugins never provide CSS.
+const THEME_COLORS = ['background', 'surface', 'surfaceRaised', 'text', 'muted', 'border', 'accent', 'accentHover', 'accentText', 'titlebar', 'sidebar', 'focus', 'danger', 'overlayTint'];
+const THEME_PX = ['radiusControl', 'radiusPanel', 'radiusPill', 'spacing', 'railWidth', 'railExpandedWidth'];
+const THEME_LAYOUT = {
+  clock: ['bottom-right', 'bottom-left', 'top-right', 'top-left'],
+  contentWidth: ['full', 'reading'],
+  loginPlacement: ['center', 'left', 'right'],
+  panelStyle: ['solid', 'frosted']
+};
+let pageMotionMs = 0;
+let pageAnimation = null;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) pageAnimation?.cancel(); });
+const kebab = name => name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+
 function make(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -220,6 +235,9 @@ function createPageContext() {
     forgetSavedCredentials: () => clearSavedCredentials({ message: false }),
     renderHomeWidgets: container => renderHomeWidgetsInto(container),
     reloadPlugins: () => reloadPlugins(),
+    getActiveTheme: () => ui.getActiveTheme(),
+    setActiveTheme: id => selectTheme(id),
+    refreshActiveTheme: () => refreshActiveTheme(),
     rerender: () => renderActivePage()
   };
 }
@@ -268,7 +286,8 @@ function renderActivePage() {
     showPluginError(`插件「${page.title || page.id}」渲染失败：${error?.message || '未知错误'}`);
   }
 }
-function switchTab(tab) {
+function switchTab(tab, { force = false } = {}) {
+  if (!force && tab === currentTab && activePagePlugins.some(plugin => plugin.id === tab) && els.pluginRoot.childElementCount) return;
   const requested = tab;
   const exists = activePagePlugins.some(plugin => plugin.id === tab);
   if (!exists) {
@@ -280,10 +299,23 @@ function switchTab(tab) {
     }
     tab = activePagePlugins[0].id;
   }
+  const previous = currentTab;
   currentTab = tab;
   updateNavCurrent();
   updateChrome();
   renderActivePage();
+  if (previous !== tab) {
+    pageAnimation?.cancel();
+    pageAnimation = null;
+    if (snapshot?.loggedIn && pageMotionMs > 0 && !reducedMotion.matches) {
+      const index = id => activePagePlugins.findIndex(plugin => plugin.id === id);
+      const shift = index(tab) > index(previous) ? 16 : -16;
+      pageAnimation = els.pluginRoot.animate([
+        { opacity: 0, transform: `translateY(${shift}px)` },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], { duration: pageMotionMs, easing: 'cubic-bezier(.2,.75,.3,1)' });
+    }
+  }
   if (currentTab !== requested && ui?.setTab) void ui.setTab(currentTab);
 }
 
@@ -347,7 +379,7 @@ async function reloadPlugins() {
     showPluginError('刷新插件列表失败。');
     return;
   }
-  switchTab(currentTab);
+  switchTab(currentTab, { force: true });
 }
 
 function updateSyncUi() {
@@ -436,19 +468,68 @@ function applyLoggedOut() {
   }
   clear(els.pluginRoot);
 }
-function applyTheme(theme) {
-  const image = theme?.background?.image;
-  if (typeof image === 'string' && image && els.appBackground) els.appBackground.src = image;
-}
-async function loadTheme() {
-  if (!ui?.getTheme) return;
+async function loadBackground() {
   try {
     const result = await ui.getTheme();
-    if (result?.ok) applyTheme(result.theme);
+    const image = result?.ok && result.theme?.background?.image;
+    if (typeof image === 'string' && image) els.appBackground.src = image;
   } catch {
-    // Fall back to the default background already present in the page.
+    // Keep the default background already present in the page.
   }
 }
+
+function applyActiveTheme(theme) {
+  const root = document.documentElement;
+  const id = theme?.id || '';
+  const tokens = id ? theme.tokens : {};
+  const layout = id ? theme.layout : {};
+  const assign = (name, value) => {
+    const property = `--theme-${kebab(name)}`;
+    if (value === undefined) root.style.removeProperty(property);
+    else root.style.setProperty(property, value);
+  };
+  if (id) root.dataset.activeTheme = id;
+  else delete root.dataset.activeTheme;
+  for (const name of THEME_COLORS) {
+    const value = tokens?.[name];
+    assign(name, typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined);
+  }
+  for (const name of [...THEME_PX, 'motionMs', 'backgroundOpacity']) {
+    const value = tokens?.[name];
+    const unit = name === 'motionMs' ? 'ms' : name === 'backgroundOpacity' ? '' : 'px';
+    assign(name, Number.isFinite(value) ? `${value}${unit}` : undefined);
+  }
+  pageMotionMs = Number.isFinite(tokens?.motionMs) ? tokens.motionMs : 0;
+  pageAnimation?.cancel();
+  pageAnimation = null;
+  const scheme = tokens?.colorScheme;
+  assign('colorScheme', ['light', 'dark'].includes(scheme) ? scheme : undefined);
+  for (const [name, choices] of Object.entries(THEME_LAYOUT)) {
+    const value = layout?.[name];
+    const attribute = `data-theme-${kebab(name)}`;
+    if (choices.includes(value)) root.setAttribute(attribute, value);
+    else root.removeAttribute(attribute);
+  }
+}
+
+let themeWork = Promise.resolve();
+function updateActiveTheme(request) {
+  // Preserve request order across settings, market, and background refreshes.
+  const operation = themeWork.then(async () => {
+    const result = await request();
+    if (result?.ok) {
+      applyActiveTheme(result.theme);
+      allPlugins = allPlugins.map(plugin => plugin.kind === 'theme'
+        ? { ...plugin, enabled: plugin.id === result.theme.id } : plugin);
+    }
+    return result;
+  });
+  themeWork = operation.then(() => undefined, () => undefined);
+  return operation;
+}
+
+function refreshActiveTheme() { return updateActiveTheme(() => ui.getActiveTheme()); }
+function selectTheme(id) { return updateActiveTheme(() => ui.setActiveTheme(id)); }
 function applyAutoLoginState() {
   const available = savedInfo?.available !== false;
   els.autoToggle.disabled = loading || !available;
@@ -713,7 +794,7 @@ async function init() {
   ui.onSyncProgress(progress => {
     if (syncing || progress?.stage === 'done') showSyncProgress(progress);
   });
-  void loadTheme();
+  await Promise.all([loadBackground(), refreshActiveTheme().catch(() => {})]);
   await loadHomeWidgetConfig();
   await loadPlugins();
   switchTab(currentTab);

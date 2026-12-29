@@ -2,7 +2,7 @@
   "schema": "assosar.resource-index/1",
   "id": "assosar-desktop-resources",
   "version": "0.5.0",
-  "description": "资源索引：宿主通过这里发现接口清单、分发源、存储、背景主题和预留的 UI/插件资源。新增资源或接口时改这里及对应 manifest，而不是改宿主分支。",
+  "description": "资源索引：宿主通过这里发现接口清单、分发源、存储、背景主题和UI/插件资源。新增资源或接口时改这里及对应 manifest，而不是改宿主分支。",
   "resources": [
     {
       "id": "school.api",
@@ -57,7 +57,7 @@
     {
       "id": "ui.background",
       "kind": "theme",
-      "label": "界面主题与背景",
+      "label": "宿主背景图配置",
       "status": "available",
       "manifest": "../theme.json",
       "description": "主页背景接口：desktop/theme.json 的 background.image 决定背景图（默认 ../backgroundPIC/Dijiang.png），宿主经 ui:theme 下发给主页；换背景只需改 theme.json 或替换 backgroundPIC 图片。"
@@ -68,7 +68,7 @@
       "label": "首页小组件（插件式）",
       "status": "available",
       "manifest": "../home-widgets.json",
-      "description": "首页小组件清单：widgets[].type 决定组件类型，当前内置 clock（右下角日期/时间，可配 locale、showDate、showTime、enabled）；后续可新增 type 并复用同一渲染入口。"
+      "description": "首页小组件清单：widgets[].type 决定组件类型，当前内置 clock（默认右下角，可配 locale、showDate、showTime、enabled；外观主题可选择其他角落）；后续可新增 type 并复用同一渲染入口。"
     },
     {
       "id": "ui.workbench",
@@ -99,7 +99,7 @@
       "requires": [
         "plugin.host"
       ],
-      "description": "内置功能与外部插件都按 assosar.plugin/1 清单加载：页面插件（home/assignments/schedule/grades/market/settings）和首页小组件（clock）；安装目录为数据目录 plugins/。"
+      "description": "内置与外部插件使用 assosar.plugin/1：page 为页面、widget 为首页小组件、theme 为声明式外观（assosar.theme/1，无脚本）。外部包安装到数据目录 plugins/，同一时间只启用一套主题，可热切换。"
     }
   ]
 }
